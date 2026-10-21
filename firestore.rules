@@ -1,0 +1,320 @@
+
+rules_version = '2';
+
+// Server-side routes use the Admin SDK, which bypasses these rules.
+// Client writes to server-managed data are not allowed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.role == 'admin';
+    }
+
+    // Source of truth is clubs/{id}.presidentId.
+    function isPresidentOf(clubId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/clubs/$(clubId))
+        && get(/databases/$(database)/documents/clubs/$(clubId)).data.presidentId == uid();
+    }
+
+    function membershipId(clubId) {
+      return clubId + '_' + uid();
+    }
+
+    function isApprovedMember(clubId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/club_memberships/$(membershipId(clubId)))
+        && get(/databases/$(database)/documents/club_memberships/$(membershipId(clubId))).data.status == 'approved';
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ---------- validation ----------
+    function validEvent(d) {
+      return d.keys().hasOnly([
+          'clubId', 'title', 'description', 'startsAt', 'location', 'hours', 'createdBy'
+        ])
+        && d.keys().hasAll([
+          'clubId', 'title', 'description', 'startsAt', 'createdBy'
+        ])
+        && d.clubId is string
+        && d.createdBy is string
+        && d.title is string
+        && d.title.size() >= 3
+        && d.title.size() <= 120
+        && d.description is string
+        && d.description.size() <= 2000
+        && d.startsAt is number
+        && (!('location' in d) ||
+          (d.location is string && d.location.size() <= 200))
+        && (!('hours' in d) ||
+          (d.hours is number && d.hours > 0 && d.hours <= 24));
+    }
+
+    function validActivity(d) {
+      return d.keys().hasOnly([
+          'clubId', 'title', 'description', 'occurredAt', 'createdBy'
+        ])
+        && d.keys().hasAll([
+          'clubId', 'title', 'description', 'occurredAt', 'createdBy'
+        ])
+        && d.clubId is string
+        && d.createdBy is string
+        && d.title is string
+        && d.title.size() >= 3
+        && d.title.size() <= 120
+        && d.description is string
+        && d.description.size() <= 2000
+        && d.occurredAt is number;
+    }
+
+    function canManageClubItems(clubId) {
+      return isAdmin() || isPresidentOf(clubId);
+    }
+
+    // ---------- users ----------
+    match /users/{userId} {
+      allow read: if signedIn() && (uid() == userId || isAdmin());
+
+      // Self-registration is always a student.
+      allow create: if signedIn()
+        && uid() == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.role == 'student';
+
+      allow update: if signedIn()
+        && uid() == userId
+        && changedOnly(['name', 'universityId', 'photoURL', 'interests']);
+
+      // Admin moderation.
+      allow update: if isAdmin()
+        && changedOnly(['name', 'universityId', 'photoURL', 'interests']);
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------- categories ----------
+    match /categories/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------- clubs ----------
+    match /clubs/{clubId} {
+      allow read: if signedIn();
+
+      allow create: if isAdmin()
+        && request.resource.data.presidentId == null;
+
+      allow update: if isAdmin()
+        && request.resource.data.presidentId == resource.data.presidentId;
+
+      allow update: if isPresidentOf(clubId)
+        && changedOnly([
+          'description',
+          'mission',
+          'goals',
+          'logoUrl',
+          'coverUrl',
+          'contact',
+          'socialLinks',
+          'location',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ---------- president assignments ----------
+    match /president_assignments/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == uid());
+
+      allow write: if false;
+    }
+
+    // ---------- memberships ----------
+    // Document ID = clubId_userId
+    match /club_memberships/{id} {
+      allow get: if signedIn()
+        && (
+          id.matches('.*_' + uid())
+          || isAdmin()
+          || isPresidentOf(resource.data.clubId)
+        );
+
+      allow list: if isAdmin()
+        || (signedIn() && resource.data.userId == uid())
+        || isPresidentOf(resource.data.clubId);
+
+      allow create: if signedIn()
+        && request.resource.data.userId == uid()
+        && id == request.resource.data.clubId + '_' + uid()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.role == 'member'
+        && !('approvedAt' in request.resource.data)
+        && !('approvedBy' in request.resource.data)
+        && get(
+          /databases/$(database)/documents/clubs/$(request.resource.data.clubId)
+        ).data.status == 'active';
+
+      // Decisions go through /api/memberships/decide (validates the transition and notifies the student).
+      allow update: if false;
+
+      // Students may withdraw their own membership.
+      allow delete: if signedIn() && resource.data.userId == uid();
+    }
+
+    // ---------- events ----------
+    match /events/{id} {
+      allow read: if signedIn();
+
+      allow create: if canManageClubItems(request.resource.data.clubId)
+        && request.resource.data.createdBy == uid()
+        && validEvent(request.resource.data);
+
+      allow update: if canManageClubItems(resource.data.clubId)
+        && request.resource.data.clubId == resource.data.clubId
+        && request.resource.data.createdBy == resource.data.createdBy
+        && validEvent(request.resource.data);
+
+      allow delete: if canManageClubItems(resource.data.clubId);
+    }
+
+    // ---------- activities ----------
+    match /activities/{id} {
+      allow read: if signedIn();
+
+      allow create: if canManageClubItems(request.resource.data.clubId)
+        && request.resource.data.createdBy == uid()
+        && validActivity(request.resource.data);
+
+      allow update: if canManageClubItems(resource.data.clubId)
+        && request.resource.data.clubId == resource.data.clubId
+        && request.resource.data.createdBy == resource.data.createdBy
+        && validActivity(request.resource.data);
+
+      allow delete: if canManageClubItems(resource.data.clubId);
+    }
+
+    // ---------- assessments ----------
+    // Generated by the server.
+    match /assessments/{id} {
+      allow read: if isAdmin()
+        || isPresidentOf(resource.data.clubId)
+        || isApprovedMember(resource.data.clubId);
+
+      allow write: if false;
+    }
+
+    // ---------- assessment responses ----------
+    // Individual responses are private.
+    match /assessment_responses/{id} {
+      allow get: if signedIn() && id.matches('.*_' + uid());
+
+      allow list: if signedIn() && resource.data.userId == uid();
+
+      allow create: if signedIn()
+        && request.resource.data.userId == uid()
+        && request.resource.data.keys().hasOnly(['assessmentId', 'clubId', 'userId', 'answers', 'submittedAt'])
+        && request.resource.data.keys().hasAll(['assessmentId', 'clubId', 'userId', 'answers', 'submittedAt'])
+        && request.resource.data.answers is map
+        && request.resource.data.answers.size() <= 50
+        && request.resource.data.submittedAt is number
+        && id == request.resource.data.assessmentId + '_' + uid()
+        && isApprovedMember(request.resource.data.clubId)
+        && get(
+          /databases/$(database)/documents/assessments/$(request.resource.data.assessmentId)
+        ).data.status == 'open'
+        && get(
+          /databases/$(database)/documents/assessments/$(request.resource.data.assessmentId)
+        ).data.clubId == request.resource.data.clubId;
+
+      allow update, delete: if false;
+    }
+
+    // ---------- analytics ----------
+    // Aggregated data is server-written.
+    match /analytics/{id} {
+      allow read: if isAdmin() || isPresidentOf(resource.data.clubId);
+      allow write: if false;
+    }
+
+    // ---------- insights ----------
+    match /insights/{id} {
+      allow read: if isAdmin() || isPresidentOf(resource.data.clubId);
+      allow write: if false;
+    }
+
+    // ---------- recommendations ----------
+    match /recommendations/{id} {
+      allow read: if isAdmin() || isPresidentOf(resource.data.clubId);
+
+      allow update: if isPresidentOf(resource.data.clubId)
+        && changedOnly([
+          'status',
+          'updatedAt',
+          'completedAt',
+          'valueAtCompletion',
+          'completedWeekId'
+        ])
+        && request.resource.data.status in [
+          'not_started',
+          'in_progress',
+          'completed',
+          'dismissed'
+        ];
+
+      allow create, delete: if false;
+    }
+
+    // ---------- notifications ----------
+    // Server-created; users can only mark their own notifications as read.
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.userId == uid();
+
+      allow update: if signedIn()
+        && resource.data.userId == uid()
+        && changedOnly(['read']);
+
+      allow create, delete: if false;
+    }
+
+    // ---------- event RSVPs ----------
+    // Read access: owner, admin, or the club president.
+    // All writes must go through trusted server routes.
+    match /event_rsvps/{id} {
+      allow read: if signedIn() && (
+        resource.data.userId == uid()
+        || isAdmin()
+        || isPresidentOf(resource.data.clubId)
+      );
+
+      allow write: if false;
+    }
+
+    // ---------- event attendance ----------
+    // Attendance records are server-written and cannot be
+    // created or modified directly by clients.
+    match /event_attendance/{id} {
+      allow read: if signedIn() && (
+        resource.data.userId == uid()
+        || isAdmin()
+        || isPresidentOf(resource.data.clubId)
+      );
+
+      allow write: if false;
+    }
+  }
+}

@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* Cream canvas with soft lavender / peach / mint washes, as in the reference screens. */
+  body {
+    @apply bg-cream-100 font-sans text-ink-900 antialiased;
+    background-image:
+      radial-gradient(48rem 30rem at 0% -5%, #ebe7ff 0%, transparent 60%),
+      radial-gradient(40rem 28rem at 100% 0%, #ffe9df 0%, transparent 60%),
+      radial-gradient(44rem 30rem at 55% 105%, #dcf4ef 0%, transparent 62%);
+    background-attachment: fixed;
+  }
+  h1, h2, h3 { @apply tracking-tight; }
+  ::selection {
+    @apply bg-brand-200 text-brand-900;
+  }
+  /* One consistent, always-visible keyboard focus indicator for interactive elements. */
+  :where(a, button, summary, [role="tab"], [role="menuitem"], [tabindex]):focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-cream-100;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-700 focus:shadow-pop;
+  }
+  /* Cards that answer the pointer: a small rise and a deeper shadow. */
+  .lift {
+    @apply transition duration-200 hover:-translate-y-1 hover:shadow-pop;
+  }
+  /* Hand-cut sticker look used for floating chips on the landing page. */
+  .sticker {
+    @apply rounded-2xl border-2 border-white shadow-pop;
+  }
+}

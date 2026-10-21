@@ -1,0 +1,148 @@
+import { authMessages } from "./messages/auth";
+import { errorsMessages } from "./messages/errors";
+import { sharedMessages } from "./messages/shared";
+import { studentMessages } from "./messages/student";
+import { studentMoreMessages } from "./messages/studentMore";
+import { presidentMessages } from "./messages/president";
+import { presidentMoreMessages } from "./messages/presidentMore";
+import { adminMessages } from "./messages/admin";
+import { achievementsMessages } from "./messages/achievements";
+// en.ts: ...achievementsMessages.en,      ar.ts: ...achievementsMessages.ar,
+
+export const baseEn = {
+  "common.loading": "Loading…",
+  "common.save": "Save",
+  "common.cancel": "Cancel",
+  "common.delete": "Delete",
+  "common.edit": "Edit",
+  "common.back": "Back",
+  "common.search": "Search",
+  "common.login": "Log in",
+  "common.signup": "Sign up",
+  "common.logout": "Log out",
+  "common.support": "Support",
+  "common.language": "Language",
+  "common.account": "Account",
+  "common.notifications": "Notifications",
+  "common.noNotifications": "You're all caught up.",
+  "common.markAllRead": "Mark all as read",
+  "common.tryAgain": "Try again",
+  "common.skip": "Skip to content",
+  "common.homeAria": "Lafeef home",
+
+  "nav.home": "Home",
+  "nav.dashboard": "Dashboard",
+  "nav.exploreClubs": "Explore Clubs",
+  "nav.myClubs": "My Clubs",
+  "nav.clubs": "Clubs",
+  "nav.events": "Events",
+  "nav.news": "News",
+  "nav.weeklyAssessment": "Weekly Assessment",
+  "nav.weeklyAssessments": "Weekly Assessments",
+  "nav.assessments": "Assessments",
+  "nav.myActivity": "My Activity",
+  "nav.activities": "Activities",
+  "nav.members": "Members",
+  "nav.users": "Users",
+  "nav.membershipRequests": "Membership Requests",
+  "nav.analytics": "Analytics",
+  "nav.aiInsights": "AI Insights",
+  "nav.recommendations": "Recommendations",
+  "nav.clubSettings": "Club Settings",
+  "nav.settings": "Settings",
+  "nav.categories": "Categories",
+  "nav.reports": "Reports",
+  "nav.notifications": "Notifications",
+  "nav.profile": "Profile",
+  "nav.announcements": "Announcements",
+  "nav.new": "New",
+  "nav.edit": "Edit",
+  "nav.details": "Details",
+
+  "role.student": "Student",
+  "role.president": "Club President",
+  "role.admin": "Administration",
+
+  "shell.openMenu": "Open menu",
+  "shell.closeMenu": "Close menu",
+  "shell.mainNav": "Main",
+  "shell.navDialog": "Navigation",
+  "shell.accountMenu": "Account menu",
+  "shell.myProfile": "My profile",
+  "shell.unread": "{n} unread",
+  "shell.notificationsAria": "Notifications",
+  "shell.notificationsAriaUnread": "Notifications, {n} unread",
+
+  "landing.sections": "Sections",
+  "landing.nav.numbers": "Numbers",
+  "landing.hero.title": "Find your people. Join a club. Make it better every week.",
+  "landing.hero.body":
+    "Lafeef brings every university club into one place: discover clubs, join events, share anonymous weekly feedback and watch your club improve.",
+  "landing.hero.cta": "Create your account",
+  "landing.hero.have": "I already have one",
+  "landing.sticker.students": "Students on Lafeef",
+  "landing.numbers.title": "The community right now",
+  "landing.numbers.failed": "Live numbers are unavailable at the moment. Try again in a few minutes.",
+  "landing.stat.students": "Students",
+  "landing.stat.clubs": "Active clubs",
+  "landing.stat.events": "Events",
+  "landing.stat.improvements": "Improvements completed",
+  "landing.hint.students": "Registered on the platform",
+  "landing.hint.clubs": "Open for new members",
+  "landing.hint.events": "Created by club presidents",
+  "landing.hint.improvements": "Recommendations clubs carried out",
+  "landing.roles.title": "Made for everyone on campus",
+  "landing.roles.student.title": "Students",
+  "landing.roles.student.body":
+    "Browse clubs, join with one tap, see upcoming events and answer a short weekly check-in. Your answers stay anonymous.",
+  "landing.roles.president.title": "Club presidents",
+  "landing.roles.president.body":
+    "See participation and satisfaction week by week, read AI insights built from real responses and track every improvement you try.",
+  "landing.roles.admin.title": "Administrators",
+  "landing.roles.admin.body":
+    "Create clubs and categories, assign presidents and compare how every club is doing across the university.",
+  "landing.clubs.title": "Clubs to discover",
+  "landing.clubs.signupLink": "Sign up to see every club",
+  "landing.clubs.empty":
+    "No clubs are open yet. They will appear here as soon as an administrator creates the first one.",
+  "landing.clubs.fallbackDesc": "A new club on Lafeef.",
+  "landing.events.title": "Coming up",
+  "landing.events.empty": "No upcoming events yet. Club presidents add them here as they plan.",
+  "landing.events.at": "{club} at {time}",
+  "landing.cta.title": "Ready to see what your campus is up to?",
+  "landing.cta.create": "Create account",
+
+  "auth.loginTitle": "Welcome back",
+  "auth.loginSub": "Log in to continue.",
+  "auth.signupTitle": "Create your account",
+  "auth.email": "Email",
+  "auth.password": "Password",
+  "auth.confirmPassword": "Confirm password",
+  "auth.fullName": "Full name",
+  "auth.forgot": "Forgot password?",
+  "auth.noAccount": "Don't have an account?",
+  "auth.haveAccount": "Already have an account?",
+  "auth.sendReset": "Send reset link",
+  "auth.resetSent": "If an account exists for {email}, a reset link is on its way.",
+
+  "greeting.welcome": "Welcome back, {name}",
+
+  "scn.countLabel": "Checked in this session:",
+  "scn.checkedIn": "Checked in:",
+  "scn.alreadyIn": "Already checked in:",
+  "scn.student": "Student",
+} as const;
+
+export const en = {
+  ...baseEn,
+  ...authMessages.en,
+  ...errorsMessages.en,
+  ...sharedMessages.en,
+  ...studentMessages.en,
+  ...studentMoreMessages.en,
+  ...presidentMessages.en,
+  ...presidentMoreMessages.en,
+  ...adminMessages.en,
+  ...achievementsMessages.en,
+};
+export type MessageKey = keyof typeof en;

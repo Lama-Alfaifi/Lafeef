@@ -1,0 +1,23 @@
+{
+  "indexes": [
+    { "collectionGroup": "club_memberships", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clubId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "requestedAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "club_memberships", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "userId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" } ] },
+    { "collectionGroup": "events", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clubId", "order": "ASCENDING" }, { "fieldPath": "startsAt", "order": "ASCENDING" } ] },
+    { "collectionGroup": "activities", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clubId", "order": "ASCENDING" }, { "fieldPath": "occurredAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "assessments", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clubId", "order": "ASCENDING" }, { "fieldPath": "weekId", "order": "DESCENDING" } ] },
+    { "collectionGroup": "analytics", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clubId", "order": "ASCENDING" }, { "fieldPath": "weekId", "order": "DESCENDING" } ] },
+    { "collectionGroup": "insights", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clubId", "order": "ASCENDING" }, { "fieldPath": "weekId", "order": "DESCENDING" } ] },
+    { "collectionGroup": "recommendations", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "clubId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "notifications", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "userId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}
