@@ -24,6 +24,8 @@ const ANALYSIS_KEYS: Record<string, MessageKey> = {
   done: "pa.analysis.done",
   already_analyzed: "pa.analysis.already",
   no_assessment: "pa.analysis.none",
+  in_progress: "pa.analysis.inProgress",
+  cooldown: "pa.analysis.cooldown",
 };
 const QTYPE_KEYS: Record<string, MessageKey> = {
   rating: "pa.qt.rating",

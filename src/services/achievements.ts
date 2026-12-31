@@ -4,7 +4,7 @@ import { listDocs } from "@/lib/firebase/helpers";
 import { summarizeAchievements } from "@/lib/achievements/summary";
 import { listMyResponses } from "@/services/assessments";
 import { listClubs } from "@/services/clubs";
-import { listAllEvents } from "@/services/clubItems";
+import { listAllEventsIncludingArchived } from "@/services/clubItems";
 import { listMyMemberships } from "@/services/memberships";
 import type { EventAttendance } from "@/types/attendance";
 
@@ -14,7 +14,7 @@ export const listMyAttendance = (uid: string) =>
 
 export async function loadAchievements(uid: string) {
   const [attendance, events, memberships, responses, clubs] = await Promise.all([
-    listMyAttendance(uid), listAllEvents(), listMyMemberships(uid), listMyResponses(uid), listClubs(),
+    listMyAttendance(uid), listAllEventsIncludingArchived(), listMyMemberships(uid), listMyResponses(uid), listClubs(),
   ]);
   return {
     ...summarizeAchievements({ attendance, events, memberships, responses }),

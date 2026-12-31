@@ -113,8 +113,7 @@ export default function EventsPage() {
       listAllEvents(),
       listClubs(),
       listMyMemberships(uid),
-      // RSVP data is an enhancement: if it fails, the events list still loads.
-      getMyEventStatus().catch(() => ({ rsvps: [] as string[], attended: [] as string[] })),
+      getMyEventStatus(),
     ]);
     const active = clubs.filter((c) => c.status === "active");
     return {

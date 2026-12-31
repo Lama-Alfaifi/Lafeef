@@ -6,7 +6,8 @@ import type { PresidentAssignment } from "@/types";
 
 export async function listMyPendingAssignments(uid: string): Promise<PresidentAssignment[]> {
   const items = await listDocs<PresidentAssignment>(query(collection(db, "president_assignments"), where("userId", "==", uid)));
-  return items.filter((a) => a.status === "pending");
+  const now = Date.now();
+  return items.filter((a) => a.status === "pending" && (a.expiresAt ?? a.createdAt + 7 * 24 * 60 * 60_000) > now);
 }
 /** Admin: all assignments (rules allow admin to read everything). */
 export const listAllAssignments = () => listDocs<PresidentAssignment>(collection(db, "president_assignments"));

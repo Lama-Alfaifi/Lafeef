@@ -50,7 +50,7 @@ export default function ClubProfilePage() {
   async function leave() {
     setBusy(true);
     try {
-      await withdraw(id, uid);
+      await withdraw(id);
       toast(t("cp.done"), "success");
       setConfirm(false);
       reload();

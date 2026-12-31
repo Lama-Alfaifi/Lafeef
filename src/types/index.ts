@@ -52,8 +52,9 @@ export interface PresidentAssignment {
   clubId: string;
   userId: string;
   assignedBy: string;
-  status: AssignmentStatus;
+  status: AssignmentStatus | "expired";
   createdAt: Millis;
+  expiresAt?: Millis;
   respondedAt?: Millis;
 }
 
@@ -77,6 +78,8 @@ export interface ClubEvent {
   location?: string;
   createdBy: string;
   hours?: number;
+  archivedAt?: Millis;
+  archivedBy?: string;
 }
 
 export interface ClubActivity {
@@ -135,6 +138,8 @@ export interface WeeklyAnalytics {
   metrics: MetricValue[];
   trends: Record<string, { change: number; direction: TrendDirection }>;
   belowThreshold: boolean;
+  /** Threshold applied when computed; display/export re-apply the current policy. */
+  privacyThreshold?: number;
   computedAt: Millis;
   /** AI-written narrative; numbers above are always deterministic. */
   report?: {

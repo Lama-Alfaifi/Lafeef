@@ -36,7 +36,7 @@ export default function MyClubsPage() {
     if (!target) return;
     setBusy(true);
     try {
-      await withdraw(target.clubId, uid);
+      await withdraw(target.clubId);
       toast(t("mc.updated"), "success");
       setTarget(null);
       reload();

@@ -1,5 +1,6 @@
 import type { Club, MetricValue, TrendDirection, WeeklyAnalytics } from "@/types";
 import { RATING_MAX, RATING_MIN } from "@/utils/constants";
+import { sanitizeAnalytics } from "@/lib/privacy/policy";
 
 const round = (n: number, digits = 2) => Math.round(n * 10 ** digits) / 10 ** digits;
 
@@ -15,9 +16,13 @@ export interface MetricCardData {
 }
 
 /** View-model for one week's metrics. Change and direction come from the stored deterministic trends. */
-export function metricCards(analytics: Pick<WeeklyAnalytics, "metrics" | "trends">): MetricCardData[] {
-  return analytics.metrics.map((m) => {
-    const trend = analytics.trends[m.metricKey];
+export function metricCards(
+  analytics: Pick<WeeklyAnalytics, "metrics" | "trends"> & Partial<WeeklyAnalytics>,
+  threshold?: number,
+): MetricCardData[] {
+  const safe = sanitizeAnalytics({ ...analytics, metrics: analytics.metrics, trends: analytics.trends } as WeeklyAnalytics, threshold);
+  return safe.metrics.map((m) => {
+    const trend = safe.trends[m.metricKey];
     return {
       metricKey: m.metricKey,
       label: m.label,
@@ -50,20 +55,24 @@ export function ratingDistribution(metric: Pick<MetricValue, "distribution">): D
 export interface WeekPoint { week: string; participation: number; satisfaction: number | null }
 
 /** Oldest → newest. Satisfaction stays hidden (null) for weeks below the privacy minimum. */
-export function weeklySeries(all: readonly WeeklyAnalytics[]): WeekPoint[] {
+export function weeklySeries(all: readonly WeeklyAnalytics[], threshold?: number): WeekPoint[] {
   return [...all]
     .sort((a, b) => a.weekId.localeCompare(b.weekId))
-    .map((a) => ({ week: a.weekId, participation: Math.round(a.responseRate * 100), satisfaction: a.belowThreshold ? null : a.overallSatisfaction }));
+    .map((raw) => {
+      const a = sanitizeAnalytics(raw, threshold);
+      return { week: a.weekId, participation: Math.round(a.responseRate * 100), satisfaction: a.belowThreshold ? null : a.overallSatisfaction };
+    });
 }
 
 export interface ClubScore { id: string; name: string; satisfaction: number; participation: number }
 
 /** Clubs with a visible latest satisfaction score, best first; optionally limited to one category. */
-export function clubComparison(clubs: readonly Club[], latest: ReadonlyMap<string, WeeklyAnalytics>, categoryId = ""): ClubScore[] {
+export function clubComparison(clubs: readonly Club[], latest: ReadonlyMap<string, WeeklyAnalytics>, categoryId = "", threshold?: number): ClubScore[] {
   const rows: ClubScore[] = [];
   for (const club of clubs) {
     if (categoryId && club.categoryId !== categoryId) continue;
-    const a = latest.get(club.id);
+    const raw = latest.get(club.id);
+    const a = raw ? sanitizeAnalytics(raw, threshold) : null;
     if (!a || a.belowThreshold || a.overallSatisfaction === null) continue;
     rows.push({ id: club.id, name: club.name, satisfaction: a.overallSatisfaction, participation: Math.round(a.responseRate * 100) });
   }

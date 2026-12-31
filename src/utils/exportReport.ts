@@ -1,5 +1,6 @@
 import type { MessageKey } from "@/lib/i18n/core";
 import { formatDate, formatPercent, formatScore } from "@/utils/format";
+import { effectivePrivacyThreshold, isAggregateVisible } from "@/lib/privacy/policy";
 
 export type Translate = (key: MessageKey) => string;
 export type CellValue = string | number | null;
@@ -24,7 +25,8 @@ export interface AnalyticsLike {
   responseRate: number;
   overallSatisfaction?: number | null;
   belowThreshold: boolean;
-  metrics: { metricKey: string; label: string; average: number }[];
+  metrics: { metricKey: string; label: string; average: number; responseCount?: number }[];
+  privacyThreshold?: number;
   trends: Record<string, { change: number; direction: "improving" | "declining" | "stable" } | undefined>;
 }
 export interface InsightLike { weekId: string; kind: string; title: string; description: string }
@@ -69,8 +71,19 @@ export function safeSheetName(name: string): string {
  * The club president's export. Aggregated numbers only: weeks below the privacy minimum show no scores
  * and contribute no metric rows, and individual answers are never part of this data.
  */
+function sanitizeLike<T extends AnalyticsLike>(a: T): T {
+  const threshold = effectivePrivacyThreshold(a.privacyThreshold);
+  const metrics = a.belowThreshold ? [] : a.metrics.filter((m) => m.responseCount !== undefined && isAggregateVisible(m.responseCount, threshold));
+  const keys = new Set(metrics.map((m) => m.metricKey));
+  const trends = Object.fromEntries(Object.entries(a.trends).filter(([k]) => keys.has(k)));
+  const overall = metrics.find((m) => m.metricKey === "overall_satisfaction")?.average
+    ?? (metrics.length ? Math.round((metrics.reduce((sum, m) => sum + m.average, 0) / metrics.length) * 100) / 100 : null);
+  return { ...a, metrics, trends, overallSatisfaction: overall, belowThreshold: metrics.length === 0, privacyThreshold: threshold };
+}
+
 export function buildClubReport(input: ClubReportInput, t: Translate): ReportSheet[] {
-  const { clubName, analytics, insights, recs, attendance } = input;
+  const { clubName, insights, recs, attendance } = input;
+  const analytics = input.analytics.map(sanitizeLike);
   const ready = analytics.filter((a) => !a.belowThreshold);
   const latestAny = analytics.at(-1);
   const latest = ready.at(-1);
@@ -79,7 +92,7 @@ export function buildClubReport(input: ClubReportInput, t: Translate): ReportShe
     [t("xl.s.club"), clubName],
     [t("xl.s.generated"), formatDate(input.now ?? Date.now())],
     [t("xl.s.latestWeek"), latestAny?.weekId ?? "—"],
-    [t("an.stat.participation"), latestAny ? formatPercent(latestAny.responseRate) : "—"],
+    [t("an.stat.participation"), latestAny && !latestAny.belowThreshold ? formatPercent(latestAny.responseRate) : "—"],
     [t("an.stat.overall"), latest ? formatScore(latest.overallSatisfaction) : "—"],
   ];
   if (attendance && attendance.rate !== null) {
@@ -102,13 +115,9 @@ export function buildClubReport(input: ClubReportInput, t: Translate): ReportShe
         { header: t("an.col.participation"), width: 16, format: "percent" },
         { header: t("an.col.satisfaction"), width: 16, format: "score" },
       ],
-      rows: analytics.map((a) => [
-        a.weekId,
-        a.responseCount,
-        a.eligibleMembers,
-        a.responseRate,
-        a.belowThreshold ? t("xl.hidden") : (a.overallSatisfaction ?? null),
-      ]),
+      rows: analytics.map((a) => a.belowThreshold
+        ? [a.weekId, t("xl.hidden"), t("xl.hidden"), t("xl.hidden"), t("xl.hidden")]
+        : [a.weekId, a.responseCount, a.eligibleMembers, a.responseRate, a.overallSatisfaction ?? null]),
     },
     {
       name: safeSheetName(t("xl.sheet.metrics")),

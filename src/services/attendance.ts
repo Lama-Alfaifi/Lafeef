@@ -1,10 +1,8 @@
 import { apiGet, apiPost } from "@/lib/api";
 import type { EventAttendanceCount } from "@/lib/analytics/attendance";
+import type { MyEventStatusDto } from "@/lib/contracts/api";
 
-export interface MyEventStatus {
-  rsvps: string[];
-  attended: string[];
-}
+export type MyEventStatus = MyEventStatusDto;
 
 export interface EventPass {
   token: string;

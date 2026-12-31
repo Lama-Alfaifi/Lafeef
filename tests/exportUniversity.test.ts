@@ -6,7 +6,7 @@ const t = (k: MessageKey): string => String(k);
 
 const a = (clubId: string, over: Partial<UniAnalyticsLike> = {}): UniAnalyticsLike => ({
   clubId, weekId: "2026-W40", responseCount: 8, eligibleMembers: 10, responseRate: 0.8, overallSatisfaction: 4.1, belowThreshold: false,
-  metrics: [{ metricKey: "events", label: "Events", average: 3.1 }], trends: {}, ...over,
+  metrics: [{ metricKey: "overall_satisfaction", label: "Overall", average: 4.1, responseCount: 8 }, { metricKey: "events", label: "Events", average: 3.1, responseCount: 8 }], trends: {}, ...over,
 });
 
 describe("buildUniversityReport", () => {

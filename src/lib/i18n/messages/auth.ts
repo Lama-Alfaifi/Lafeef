@@ -41,7 +41,7 @@ const en = {
   "authcard.point1": "Discover and join university clubs",
   "authcard.point2": "Share short weekly feedback, privately",
   "authcard.point3": "Help presidents improve with AI-powered insights",
-  "authcard.anon": "Responses are anonymous to club presidents.",
+  "authcard.anon": "Responses are confidential; presidents see aggregates only.",
 
   "support.dialog": "Customer support",
   "support.title": "Need a hand?",
@@ -98,7 +98,7 @@ const ar: Record<keyof typeof en, string> = {
   "authcard.point1": "اكتشف الأندية الجامعية وانضم إليها",
   "authcard.point2": "شارك رأيك أسبوعياً باختصار وبسرّية",
   "authcard.point3": "ساعد الرؤساء على التطوير برؤى الذكاء الاصطناعي",
-  "authcard.anon": "إجاباتك مجهولة الهوية بالنسبة لرؤساء الأندية.",
+  "authcard.anon": "إجاباتك سرية؛ رؤساء الأندية يشوفون النتائج المجمعة فقط.",
 
   "support.dialog": "خدمة العملاء",
   "support.title": "هل تحتاج مساعدة؟",

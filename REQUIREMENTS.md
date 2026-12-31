@@ -30,7 +30,7 @@ Copy `.env.example` to `.env.local` and fill in every value. Never commit `.env.
 | `LLM_MODEL` | Model name used for generation and analysis |
 | `CRON_SECRET` | Any long random string; protects `/api/cron/weekly` |
 | `CHECKIN_SECRET` | Any long random string (16+ characters); signs event QR codes |
-| `MIN_RESPONSES_THRESHOLD` | Minimum responses before metrics are shown. Use `5` in production |
+| `MIN_RESPONSES_THRESHOLD` | Minimum valid responses per metric/comment group. Production values below `5` are clamped to `5` |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Optional. Shown in the Support button; leave empty if there is no mailbox |
 
 Generate a random secret in PowerShell:
@@ -54,4 +54,6 @@ Sign up in the app first, then run the admin script, then sign out and in again.
 - Add every variable above in Vercel → Settings → Environment Variables.
 - Add the deployed domain in Firebase → Authentication → Settings → Authorized domains.
 - Restrict the Firebase web API key to your domain in Google Cloud Console.
-- Set `MIN_RESPONSES_THRESHOLD=5`.
+- Set `MIN_RESPONSES_THRESHOLD=5` (or higher).
+- Deploy updated Firestore rules before/with the Phase 1 code: membership, event hours/archive, weekly state and audit logs are server-managed.
+- Optionally backfill legacy attendance hours: `node --env-file=.env.local scripts/backfill-attendance-hours.mjs` (dry-run), then rerun with `--apply` after reviewing the count.

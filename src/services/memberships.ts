@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDoc, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase/client";
 import { listDocs, withId } from "@/lib/firebase/helpers";
 import { apiGet, apiPost } from "@/lib/api";
@@ -15,8 +15,8 @@ export async function getMembership(clubId: string, uid: string): Promise<ClubMe
 export async function listClubMemberships(clubId: string): Promise<ClubMembership[]> {
   return listDocs<ClubMembership>(query(collection(db, "club_memberships"), where("clubId", "==", clubId)));
 }
-/** Student cancels a pending request or leaves a club. */
-export const withdraw = (clubId: string, uid: string) => deleteDoc(doc(db, "club_memberships", `${clubId}_${uid}`));
+/** Student cancels a pending request or leaves a club (server transaction). */
+export const withdraw = (clubId: string) => apiPost("/api/memberships/withdraw", { clubId });
 
 // Server-side so the president is notified and state transitions are validated.
 export const requestToJoin = (clubId: string) => apiPost("/api/memberships/request", { clubId });

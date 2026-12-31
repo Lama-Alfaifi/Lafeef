@@ -22,7 +22,7 @@ export const GET = handle(async (req) => {
   for (const club of clubs.docs) {
     const r: Record<string, unknown> = { clubId: club.id };
     try {
-      await closeAssessment(club.id, prev);
+      await closeAssessment(club.id, prev, { actorRole: "system", actorId: "cron" });
       r.analysis = await runAnalysisForClub(club.id, prev);
       r.assessment = await generateAssessmentForClub(club.id);
     } catch (e) {

@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase/admin";
 import { requireUser } from "@/lib/server/auth";
-import { HttpError, handle } from "@/lib/server/http";
-import { queueNomination } from "@/lib/server/nominate";
-import { notify } from "@/lib/server/notify";
+import { handle } from "@/lib/server/http";
+import { createClubWithNomination } from "@/lib/server/domain/presidency";
 import { isSafeUrl } from "@/utils/links";
 import { idSchema } from "@/lib/ids";
 
@@ -30,30 +29,14 @@ const body = z.object({
 
 const defined = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
-/**
- * Creates a club and (optionally) the president nomination in ONE batch: if the nomination is invalid,
- * no club is created. presidentId on the club always starts null; it is set when the nominee accepts.
- */
+/** Creates the club and optional nomination atomically. */
 export const POST = handle(async (req) => {
   const admin = await requireUser(req, ["admin"]);
   const { club, presidentId } = body.parse(await req.json());
-  const db = adminDb();
-
-  if (!(await db.doc(`categories/${club.categoryId}`).get()).exists) throw new HttpError(400, "Choose an existing category");
-
-  const ref = db.collection("clubs").doc();
-  const now = Date.now();
-  const batch = db.batch();
-  batch.set(ref, { ...defined({ ...club, contact: defined(club.contact) }), presidentId: null, createdAt: now, updatedAt: now });
-  if (presidentId) await queueNomination(db, batch, { clubId: ref.id, currentPresidentId: null, userId: presidentId, adminUid: admin.uid, replacePending: false });
-  await batch.commit();
-
-  if (presidentId)
-    await notify(presidentId, {
-      type: "president_assignment",
-      title: "President assignment",
-      body: `You have been nominated as president of ${club.name}. Open your notifications to accept or decline.`,
-      link: "/notifications",
-    });
-  return { id: ref.id };
+  return createClubWithNomination(adminDb(), {
+    admin,
+    categoryId: club.categoryId,
+    presidentId,
+    club: defined({ ...club, contact: defined(club.contact) }),
+  });
 });

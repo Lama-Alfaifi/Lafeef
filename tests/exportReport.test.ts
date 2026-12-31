@@ -6,7 +6,7 @@ const t = (k: MessageKey): string => String(k);
 
 const week = (weekId: string, over: Partial<AnalyticsLike> = {}): AnalyticsLike => ({
   weekId, responseCount: 8, eligibleMembers: 10, responseRate: 0.8, overallSatisfaction: 4.2, belowThreshold: false,
-  metrics: [{ metricKey: "overall_satisfaction", label: "Overall satisfaction", average: 4.2 }],
+  metrics: [{ metricKey: "overall_satisfaction", label: "Overall satisfaction", average: 4.2, responseCount: 8 }],
   trends: { overall_satisfaction: { change: 0.4, direction: "improving" } },
   ...over,
 });

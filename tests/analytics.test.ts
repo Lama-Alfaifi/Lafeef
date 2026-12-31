@@ -99,7 +99,7 @@ import type { WeeklyAnalytics } from "@/types";
 describe("university aggregate", () => {
   const mk = (clubId: string, weekId: string, sat: number | null, below = false): WeeklyAnalytics => ({
     id: `${clubId}_${weekId}`, clubId, weekId, responseCount: 6, eligibleMembers: 10, responseRate: 0.6,
-    overallSatisfaction: sat, metrics: [], trends: {}, belowThreshold: below, computedAt: 0,
+    overallSatisfaction: sat, metrics: sat === null ? [] : [{ metricKey: "overall_satisfaction", label: "Overall", average: sat, responseCount: 6, distribution: {} }], trends: {}, belowThreshold: below, computedAt: 0,
   });
   it("averages only visible clubs", () => {
     const res = aggregateByWeek([mk("a", "2026-W40", 4), mk("b", "2026-W40", 3), mk("c", "2026-W40", null, true)]);

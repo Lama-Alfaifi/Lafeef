@@ -1,6 +1,7 @@
 import type { MessageKey } from "@/lib/i18n/core";
 import { formatDate, formatPercent, formatScore } from "@/utils/format";
 import { safeSheetName, type AnalyticsLike, type ReportSheet, type Translate } from "@/utils/exportReport";
+import { effectivePrivacyThreshold, isAggregateVisible } from "@/lib/privacy/policy";
 
 export interface UniAnalyticsLike extends AnalyticsLike { clubId: string }
 export interface UniInsightLike { kind: string; title: string; clubId: string; supportingMetrics: { metricKey: string }[] }
@@ -36,7 +37,16 @@ export function commonAreas(analytics: readonly UniAnalyticsLike[], insights: re
 
 /** University-level export for administrators: aggregates only, scores hidden for clubs below the privacy minimum. */
 export function buildUniversityReport(input: UniversityReportInput, t: Translate): ReportSheet[] {
-  const { clubs, analytics, latest, weeks, insights, recs } = input;
+  const { clubs, weeks, insights, recs } = input;
+  const sanitize = <T extends UniAnalyticsLike>(a: T): T => {
+    const threshold = effectivePrivacyThreshold(a.privacyThreshold);
+    const metrics = a.belowThreshold ? [] : a.metrics.filter((m) => m.responseCount !== undefined && isAggregateVisible(m.responseCount, threshold));
+    const overall = metrics.find((m) => m.metricKey === "overall_satisfaction")?.average
+      ?? (metrics.length ? Math.round((metrics.reduce((sum, m) => sum + m.average, 0) / metrics.length) * 100) / 100 : null);
+    return { ...a, metrics, overallSatisfaction: overall, belowThreshold: metrics.length === 0, privacyThreshold: threshold };
+  };
+  const analytics = input.analytics.map(sanitize);
+  const latest = new Map([...input.latest].map(([k, v]) => [k, sanitize(v)]));
   const actioned = recs.filter((r) => r.status !== "not_started").length;
   const done = recs.filter((r) => r.status === "completed").length;
   const pct = (n: number) => (recs.length ? formatPercent(n / recs.length) : "—");
@@ -70,7 +80,7 @@ export function buildUniversityReport(input: UniversityReportInput, t: Translate
           c.name,
           CLUB_STATUS_KEY[c.status] ? t(CLUB_STATUS_KEY[c.status]!) : c.status,
           a?.weekId ?? null,
-          a ? a.responseRate : null,
+          a && !a.belowThreshold ? a.responseRate : null,
           a ? (a.belowThreshold ? t("xl.hidden") : (a.overallSatisfaction ?? null)) : null,
         ];
       }),

@@ -5,7 +5,7 @@ import type { Club, MetricValue, WeeklyAnalytics } from "@/types";
 const metric = (metricKey: string, average: number, distribution: Record<string, number> = {}): MetricValue => ({ metricKey, label: metricKey, average, responseCount: 10, distribution });
 const week = (weekId: string, over: Partial<WeeklyAnalytics> = {}): WeeklyAnalytics => ({
   id: `c_${weekId}`, clubId: "c", weekId, responseCount: 6, eligibleMembers: 12, responseRate: 0.5, overallSatisfaction: 4,
-  metrics: [], trends: {}, belowThreshold: false, computedAt: 0, ...over,
+  metrics: over.overallSatisfaction === null ? [] : [metric("overall_satisfaction", over.overallSatisfaction ?? 4)], trends: {}, belowThreshold: false, computedAt: 0, ...over,
 });
 
 describe("metric view-models", () => {

@@ -6,6 +6,7 @@ import type {
   WeeklyAnalytics,
 } from "@/types";
 import { RATING_MAX, RATING_MIN, TREND_DELTA } from "@/utils/constants";
+import { effectivePrivacyThreshold, isAggregateVisible } from "@/lib/privacy/policy";
 
 const round = (n: number, digits = 2) => {
   const f = 10 ** digits;
@@ -53,6 +54,7 @@ export function computeRatingMetric(
 export function computeChoiceDistribution(
   question: AssessmentQuestion,
   responses: Pick<AssessmentResponse, "answers">[],
+  minResponses = 1,
 ): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const opt of question.options ?? []) counts[opt] = 0;
@@ -65,8 +67,24 @@ export function computeChoiceDistribution(
     }
   }
   const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(counts)) out[k] = total ? round((v / total) * 100, 1) : 0;
+  const visible = isAggregateVisible(total, minResponses);
+  for (const [k, v] of Object.entries(counts)) out[k] = visible && total ? round((v / total) * 100, 1) : 0;
   return out;
+}
+
+function hasValidAnswer(question: AssessmentQuestion, answers: Record<string, string | number>): boolean {
+  const value = answers[question.id];
+  if (question.type === "rating") return isValidRating(value);
+  if (question.type === "multiple_choice") return typeof value === "string" && (question.options ?? []).includes(value);
+  return typeof value === "string" && value.trim().length >= 3;
+}
+
+/** A response counts only if it contains at least one valid answer to a known question. */
+export function validResponses<T extends Pick<AssessmentResponse, "answers">>(
+  questions: readonly AssessmentQuestion[],
+  responses: readonly T[],
+): T[] {
+  return responses.filter((r) => questions.some((q) => hasValidAnswer(q, r.answers ?? {})));
 }
 
 export interface ComputeInput {
@@ -82,38 +100,39 @@ export interface ComputeInput {
   now?: number;
 }
 
-/**
- * Deterministic weekly analytics. If responses < minResponses, no metrics are
- * returned (belowThreshold = true) so small groups cannot be re-identified.
- */
+/** Each metric, distribution, and trend must meet minResponses independently. */
 export function computeWeeklyAnalytics(input: ComputeInput): Omit<WeeklyAnalytics, "id"> {
-  const { clubId, weekId, questions, responses, eligibleMembers, previous, minResponses } = input;
+  const { clubId, weekId, questions, eligibleMembers, previous } = input;
+  const minResponses = effectivePrivacyThreshold(input.minResponses);
+  const responses = validResponses(questions, input.responses);
   const base = {
     clubId,
     weekId,
     responseCount: responses.length,
     eligibleMembers,
     responseRate: responseRate(responses.length, eligibleMembers),
+    privacyThreshold: minResponses,
     computedAt: input.now ?? Date.now(),
   };
 
-  if (responses.length < minResponses) {
-    return { ...base, overallSatisfaction: null, metrics: [], trends: {}, belowThreshold: true };
-  }
-
+  // Hide sparse metrics even when total responses meet the threshold.
   const metrics = questions
     .filter((q) => q.type === "rating")
     .map((q) => computeRatingMetric(q, responses))
-    .filter((m): m is MetricValue => m !== null);
+    .filter((m): m is MetricValue => m !== null && isAggregateVisible(m.responseCount, minResponses));
+
+  if (metrics.length === 0) {
+    return { ...base, overallSatisfaction: null, metrics: [], trends: {}, belowThreshold: true };
+  }
 
   const overall =
     metrics.find((m) => m.metricKey === "overall_satisfaction")?.average ??
-    (metrics.length ? round(metrics.reduce((s, m) => s + m.average, 0) / metrics.length) : null);
+    round(metrics.reduce((s, m) => s + m.average, 0) / metrics.length);
 
   const trends: WeeklyAnalytics["trends"] = {};
   for (const m of metrics) {
     const prev = previous?.metrics.find((p) => p.metricKey === m.metricKey);
-    if (!prev) continue;
+    if (!prev || !isAggregateVisible(prev.responseCount, minResponses)) continue;
     const change = round(m.average - prev.average);
     trends[m.metricKey] = { change, direction: classifyTrend(change) };
   }

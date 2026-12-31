@@ -43,7 +43,7 @@ service cloud.firestore {
     // ---------- validation ----------
     function validEvent(d) {
       return d.keys().hasOnly([
-          'clubId', 'title', 'description', 'startsAt', 'location', 'hours', 'createdBy'
+          'clubId', 'title', 'description', 'startsAt', 'location', 'hours', 'createdBy', 'archivedAt', 'archivedBy'
         ])
         && d.keys().hasAll([
           'clubId', 'title', 'description', 'startsAt', 'createdBy'
@@ -59,7 +59,9 @@ service cloud.firestore {
         && (!('location' in d) ||
           (d.location is string && d.location.size() <= 200))
         && (!('hours' in d) ||
-          (d.hours is number && d.hours > 0 && d.hours <= 24));
+          (d.hours is number && d.hours > 0 && d.hours <= 24))
+        && (!('archivedAt' in d) || d.archivedAt is number)
+        && (!('archivedBy' in d) || d.archivedBy is string);
     }
 
     function validActivity(d) {
@@ -158,38 +160,31 @@ service cloud.firestore {
         || (signedIn() && resource.data.userId == uid())
         || isPresidentOf(resource.data.clubId);
 
-      allow create: if signedIn()
-        && request.resource.data.userId == uid()
-        && id == request.resource.data.clubId + '_' + uid()
-        && request.resource.data.status == 'pending'
-        && request.resource.data.role == 'member'
-        && !('approvedAt' in request.resource.data)
-        && !('approvedBy' in request.resource.data)
-        && get(
-          /databases/$(database)/documents/clubs/$(request.resource.data.clubId)
-        ).data.status == 'active';
-
-      // Decisions go through /api/memberships/decide (validates the transition and notifies the student).
-      allow update: if false;
-
-      // Students may withdraw their own membership.
-      allow delete: if signedIn() && resource.data.userId == uid();
+      // Membership transitions are server-only transactions (request/decide/withdraw).
+      allow create, update, delete: if false;
     }
 
     // ---------- events ----------
     match /events/{id} {
       allow read: if signedIn();
 
+      // Hours and archiving are server-only (audit log + attendance protection).
       allow create: if canManageClubItems(request.resource.data.clubId)
         && request.resource.data.createdBy == uid()
+        && !('hours' in request.resource.data)
+        && !('archivedAt' in request.resource.data)
+        && !('archivedBy' in request.resource.data)
         && validEvent(request.resource.data);
 
       allow update: if canManageClubItems(resource.data.clubId)
         && request.resource.data.clubId == resource.data.clubId
         && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.get('hours', null) == resource.data.get('hours', null)
+        && request.resource.data.get('archivedAt', null) == resource.data.get('archivedAt', null)
+        && request.resource.data.get('archivedBy', null) == resource.data.get('archivedBy', null)
         && validEvent(request.resource.data);
 
-      allow delete: if canManageClubItems(resource.data.clubId);
+      allow delete: if false;
     }
 
     // ---------- activities ----------
@@ -301,6 +296,17 @@ service cloud.firestore {
         || isPresidentOf(resource.data.clubId)
       );
 
+      allow write: if false;
+    }
+
+    // ---------- server operation state / audit ----------
+    match /weekly_operations/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /audit_logs/{id} {
+      allow read: if isAdmin();
       allow write: if false;
     }
 
