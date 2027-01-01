@@ -34,7 +34,14 @@ describe("cron authorization", () => {
     expect(() => assertCronAuthorized(req("Bearer wrong"), secret)).toThrow(/Unauthorized/);
     expect(() => assertCronAuthorized(req(), secret)).toThrow(/Unauthorized/);
     expect(() => assertCronAuthorized(req("Bearer short"), "short")).toThrow(/not configured/);
-    expect(() => assertCronAuthorized(req(), undefined)).toThrow(/not configured/);
+    expect(() => assertCronAuthorized(req(), "")).toThrow(/not configured/);
+    // Passing undefined falls back to the environment, so stub it explicitly.
+    vi.stubEnv("CRON_SECRET", "");
+    try {
+      expect(() => assertCronAuthorized(req())).toThrow(/not configured/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
