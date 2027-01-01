@@ -1,15 +1,20 @@
 # Lafeef (لفيف)
 
-Lafeef is a university club management and continuous-improvement platform.
-It helps students discover and join clubs, helps club presidents run events
-and understand how their club is doing, and helps university administrators
-oversee clubs across the institution. Weekly student feedback is analysed
-with AI assistance, under a strict privacy model, and turned into tracked
-improvement recommendations.
+**University clubs, run around one shared table.** Lafeef is a bilingual
+(Arabic RTL / English) web platform where students discover and join clubs,
+club presidents run events and read how their club is doing, and university
+administrators oversee every club. Each week, confidential student feedback
+is aggregated under a strict privacy model and turned — with AI assistance —
+into tracked improvement recommendations. It runs in the browser on phones,
+tablets, and desktops; it is not a native mobile app.
 
-The application is bilingual — Arabic (RTL) and English — and runs in the
-browser on phones, tablets, and desktop computers. It is a web application,
-not a native mobile app.
+![Lafeef public landing page: the Semester Table scene beside a short introduction and live aggregate counts](docs/assets/landing.png)
+
+*The public page — the "Semester Table" identity in one scene.*
+
+![Club president analytics: satisfaction with its five-part scale, participation evidence, metric cards, and trend charts](docs/assets/analytics.png)
+
+*President analytics — every figure beside its evidence, aggregate-only.*
 
 ## Roles
 
