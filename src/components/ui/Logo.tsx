@@ -1,29 +1,29 @@
 import { cn } from "@/utils/format";
 
 /**
- * Lafeef mark: three overlapping circles (people gathering, لفيف) in coral, sun and mint
- * on a periwinkle tile. Original artwork, drawn here as inline SVG.
+ * Lafeef mark: three figures standing at one shared table line
+ * (لفيف = a gathering). Original inline SVG in slate and brick.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className={cn("h-10 w-10 shrink-0", className)}>
-      <rect width="48" height="48" rx="15" fill="#7c6cf0" />
-      <circle cx="17" cy="19" r="8.5" fill="#f26b6b" />
-      <circle cx="31" cy="19" r="8.5" fill="#f4c142" fillOpacity="0.95" />
-      <circle cx="24" cy="30" r="8.5" fill="#3fc587" fillOpacity="0.95" />
-      <path d="M24 21.5a8.5 8.5 0 0 0-3.1 5.4 8.5 8.5 0 0 0 6.2 0A8.5 8.5 0 0 0 24 21.5Z" fill="#fff" fillOpacity="0.9" />
+      <circle cx="13" cy="15" r="4" fill="#2f3e50" />
+      <circle cx="24" cy="11" r="4" fill="#8a3527" />
+      <circle cx="35" cy="15" r="4" fill="#2f3e50" />
+      <path d="M13 22v13M24 18v17M35 22v13" stroke="#2f3e50" strokeWidth="3" strokeLinecap="square" />
+      <path d="M6 40h36" stroke="#8a3527" strokeWidth="2.5" />
     </svg>
   );
 }
 
-/** Mark + wordmark. `tone="light"` is for use on coloured backgrounds. */
+/** Mark + wordmark. `tone="light"` is for use on dark backgrounds. */
 export function Logo({ tone = "dark", showArabic = true, className }: { tone?: "dark" | "light"; showArabic?: boolean; className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark />
       <span className="leading-none">
-        <span className={cn("block font-display text-xl font-black tracking-tight", tone === "light" ? "text-white" : "text-ink-900")}>Lafeef</span>
-        {showArabic && <span lang="ar" className={cn("mt-0.5 block text-xs font-semibold", tone === "light" ? "text-white/80" : "text-brand-600")}>لفيف</span>}
+        <span className={cn("block font-display text-2xl font-semibold", tone === "light" ? "text-canvas" : "text-ink-900")}>Lafeef</span>
+        {showArabic && <span lang="ar" className={cn("mt-0.5 block font-display text-base font-medium leading-none", tone === "light" ? "text-brass-200" : "text-brass-700")}>لفيف</span>}
       </span>
     </span>
   );

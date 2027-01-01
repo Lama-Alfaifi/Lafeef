@@ -1,27 +1,38 @@
-import { ACCENTS, accentNameFor, type AccentName } from "@/utils/accent";
+import { ACCENTS, type AccentName } from "@/utils/accent";
 import { cn } from "@/utils/format";
 
-/** White rounded card; pass `tone` for a pastel-tinted variant. */
+/**
+ * Plain surface for content that genuinely needs a boundary (a form, a
+ * pass, a grouped record). Most sections sit directly on the page
+ * instead — see SectionCard. `tone` tints the surface; omit by default.
+ */
 export function Card({ className, tone, ...rest }: React.HTMLAttributes<HTMLDivElement> & { tone?: AccentName }) {
-  return <div {...rest} className={cn("rounded-2xl border border-white/80 p-5 shadow-card", tone ? ACCENTS[tone].faintBg : "bg-white", className)} />;
+  return (
+    <div
+      {...rest}
+      className={cn("rounded-card border border-line p-5", tone ? ACCENTS[tone].faintBg : "bg-surface", className)}
+    />
+  );
 }
 
 /**
- * Headline number. Each label gets its own pastel colour (stable per label) unless `tone` is given,
- * so a row of stats reads as a colourful set rather than identical white boxes.
+ * One figure in a row of figures: label, value and hint read together,
+ * marked by a single top rule. No box and no icon chip; `tone` only
+ * colours the rule, so colour never carries the meaning alone.
  */
-export function StatCard({ label, value, hint, tone, icon }: { label: string; value: React.ReactNode; hint?: string; tone?: AccentName; icon?: React.ReactNode }) {
-  const a = ACCENTS[tone ?? accentNameFor(label)];
+export function StatCard({ label, value, hint, tone, visual }: { label: string; value: React.ReactNode; hint?: string; tone?: AccentName; icon?: React.ReactNode; visual?: React.ReactNode }) {
+  const a = tone ? ACCENTS[tone] : null;
   return (
-    <div className={cn("lift relative overflow-hidden rounded-2xl border border-white/80 p-5 shadow-card", a.softBg)}>
-      <span aria-hidden="true" className="pointer-events-none absolute -end-6 -top-6 h-24 w-24 rounded-full bg-white/45" />
-      <span aria-hidden="true" className="pointer-events-none absolute -bottom-8 end-6 h-16 w-16 rounded-full bg-white/30" />
-      <div className="relative flex items-start justify-between gap-2">
-        <p className={cn("break-words text-sm font-semibold", a.text)}>{label}</p>
-        {icon && <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/80", a.text)}>{icon}</span>}
-      </div>
-      <p className="relative mt-1.5 break-words font-display text-3xl font-black text-ink-900">{value}</p>
-      {hint && <p className="relative mt-1 break-words text-xs text-ink-700">{hint}</p>}
+    <div className={cn("border-t-2 pt-3", a ? a.border : "border-ink-900")}>
+      <p className="break-words text-sm text-muted">{label}</p>
+      <p className="mt-1 break-words font-display text-4xl font-semibold leading-none tabular-nums text-ink-900"><bdi>{value}</bdi></p>
+      {hint && <p dir="auto" className="mt-1.5 break-words text-xs leading-relaxed text-muted [unicode-bidi:plaintext]">{hint}</p>}
+      {visual && <div className="mt-3">{visual}</div>}
     </div>
   );
+}
+
+/** Row of figures; two across on phones, four on wide screens. */
+export function StatGrid({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4", className)}>{children}</div>;
 }

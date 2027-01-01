@@ -10,7 +10,7 @@ export function SearchInput({ value, onChange, label, placeholder, className }: 
   const { t } = useI18n();
   return (
     <div className={cn("relative", className)}>
-      <SearchIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <SearchIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <input
         type="search"
         dir="auto"
@@ -18,10 +18,10 @@ export function SearchInput({ value, onChange, label, placeholder, className }: 
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder ?? t("ui.searchPlaceholder")}
         aria-label={label}
-        className={cn(inputClass, "ps-9 pe-9 [&::-webkit-search-cancel-button]:hidden")}
+        className={cn(inputClass, "ps-9 pe-11 [&::-webkit-search-cancel-button]:hidden")}
       />
       {value && (
-        <button type="button" onClick={() => onChange("")} aria-label={t("ui.clearSearch")} className="absolute end-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-ink-700">
+        <button type="button" onClick={() => onChange("")} aria-label={t("ui.clearSearch")} className="absolute end-1 top-1/2 flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-control text-muted hover:bg-faint hover:text-ink-900">
           <XIcon className="h-4 w-4" />
         </button>
       )}

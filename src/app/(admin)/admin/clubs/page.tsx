@@ -2,14 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { AsyncView } from "@/components/features/AsyncView";
+import { AssignPresidentModal } from "@/components/features/admin/AssignPresidentModal";
 import { ClubForm, type ClubFormValues } from "@/components/features/ClubForm";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { StatusBadge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Badge, StatusBadge } from "@/components/ui/Badge";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataTable } from "@/components/ui/DataTable";
 import { Dropdown } from "@/components/ui/Dropdown";
-import { Field, Select } from "@/components/ui/Field";
+import { Select } from "@/components/ui/Field";
+import { FilterBar } from "@/components/ui/FilterBar";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -24,6 +26,7 @@ import { listCategories } from "@/services/categories";
 import { createClub, listClubs, setClubStatus, updateClub } from "@/services/clubs";
 import { listUsers } from "@/services/users";
 import type { Club } from "@/types";
+import { CategoryMotif, ClubIdentityMark } from "@/components/features/VisualIndex";
 
 export default function AdminClubsPage() {
   const { t, locale } = useI18n();
@@ -101,7 +104,7 @@ export default function AdminClubsPage() {
     <>
       <PageHeader title={t("acl.title")} description={t("acl.desc")} actions={<Button onClick={() => setModal("create")}>{t("acl.create")}</Button>} />
       <AsyncView loading={loading} error={error} onRetry={reload}>
-        <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_180px_180px]">
+        <FilterBar label={t("ui.filters")}>
           <SearchInput value={query} onChange={setQuery} label={t("acl.search")} placeholder={t("acl.searchPh")} />
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label={t("acl.filterStatus")}>
             <option value="">{t("acl.allStatuses")}</option>
@@ -112,8 +115,8 @@ export default function AdminClubsPage() {
             <option value="">{t("acl.allCategories")}</option>
             {data?.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
-        </div>
-        <p className="mb-3 text-sm text-slate-500" aria-live="polite">
+        </FilterBar>
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm tabular-nums text-muted" aria-live="polite">
           {pluralize(locale, filtered.length, PLURALS.clubs)}
           {filtering && <Button variant="ghost" size="sm" className="ms-2" onClick={() => { setQuery(""); setStatusFilter(""); setCategoryFilter(""); }}>{t("acl.clear")}</Button>}
         </p>
@@ -121,21 +124,23 @@ export default function AdminClubsPage() {
           rows={pager.items} rowKey={(c) => c.id}
           emptyTitle={filtering ? t("acl.emptyFiltered") : t("acl.empty")}
           emptyDescription={filtering ? t("acl.emptyFilteredDesc") : t("acl.emptyDesc")}
+          caption={t("acl.title")}
+          emptyVariant={filtering ? "no-results" : "no-data"}
           columns={[
-            { header: t("acl.col.club"), cell: (c) => <div><p dir="auto" className="font-medium">{c.name}</p><p dir="auto" className="text-xs text-slate-500">{catName.get(c.categoryId) ?? "—"}</p></div> },
+            { header: t("acl.col.club"), cell: (c) => <div className="flex items-center gap-3"><ClubIdentityMark name={c.name} logoUrl={c.logoUrl} size="sm" /><div className="min-w-0"><p dir="auto" className="break-words font-medium">{c.name}</p><p className="mt-1 flex items-center gap-2 text-xs text-muted"><CategoryMotif seed={catName.get(c.categoryId) ?? c.name} className="h-4 w-8" /><span dir="auto">{catName.get(c.categoryId) ?? "—"}</span></p></div></div> },
             { header: t("col.status"), cell: (c) => <StatusBadge status={c.status} /> },
             { header: t("acl.col.president"), cell: (c) => {
               const pending = data!.assignments.find((a) => a.clubId === c.id && a.status === "pending");
               return c.presidentId
                 ? <span dir="auto">{userName.get(c.presidentId) ?? t("acl.assigned")}</span>
                 : pending
-                  ? <span className="text-sun-700">{t("acl.waitingFor", { name: userName.get(pending.userId) ?? t("ad.unknownUser") })}</span>
-                  : <span className="text-slate-400">{t("acl.none")}</span>;
+                  ? <Badge tone="yellow">{t("acl.waitingFor", { name: userName.get(pending.userId) ?? t("ad.unknownUser") })}</Badge>
+                  : <span className="text-muted">{t("acl.none")}</span>;
             } },
             { header: t("acl.col.actions"), cell: (c) => (
               <Dropdown
                 label={t("acl.actionsFor", { name: c.name })}
-                trigger={<span className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink-700 ring-1 ring-brand-200">{t("acl.actions")}</span>}
+                trigger={<span className={buttonClass("secondary", "sm")}>{t("acl.actions")}</span>}
                 items={[
                   { label: t("acl.edit"), onSelect: () => setModal(c) },
                   { label: c.presidentId ? t("acl.changePresident") : t("acl.assignPresident"), onSelect: () => setAssigning(c) },
@@ -157,20 +162,10 @@ export default function AdminClubsPage() {
         )}
       </Modal>
 
-      <Modal open={!!assigning} onClose={() => setAssigning(null)} title={t("acl.presidentOf", { name: assigning?.name ?? "" })}>
-        <div className="space-y-4">
-          <Field label={t("acl.student")} hint={t("acl.studentHint")}>
-            <Select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-              <option value="">{t("acl.chooseStudent")}</option>
-              {students.map((u) => <option key={u.uid} value={u.uid}>{u.name} — {u.email}</option>)}
-            </Select>
-          </Field>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setAssigning(null)}>{t("common.cancel")}</Button>
-            <Button loading={busy} disabled={!assignee} onClick={nominate}>{t("acl.sendRequest")}</Button>
-          </div>
-        </div>
-      </Modal>
+      <AssignPresidentModal
+        clubName={assigning?.name ?? null} students={students} assignee={assignee} busy={busy}
+        onAssignee={setAssignee} onCancel={() => setAssigning(null)} onConfirm={nominate}
+      />
 
       <ConfirmDialog
         open={!!toggle} danger={toggle?.status === "active"} loading={busy} onCancel={() => setToggle(null)} onConfirm={flip}

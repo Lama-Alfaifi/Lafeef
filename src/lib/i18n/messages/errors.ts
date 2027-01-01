@@ -60,6 +60,14 @@ const en = {
   "srv.invalidBody": "Invalid request body",
   "srv.aiUnavailable": "AI service unavailable, try again later",
   "srv.internal": "Internal server error",
+  "srv.emailUnverified": "Verify your university email to continue",
+  "srv.emailDomain": "Use a verified university email to continue",
+  "srv.emailConfig": "University email domains are not configured",
+  "srv.rateLimited": "Too many requests, please try again later",
+  "srv.adminMismatch": "Admin role is not synchronized; sign in again",
+  "srv.alreadyAnswered": "You already answered this assessment",
+  "srv.assessmentClosed": "This assessment is closed",
+  "srv.clubNotActive": "This club is not active",
 } as const;
 
 const ar: Record<keyof typeof en, string> = {
@@ -123,6 +131,14 @@ const ar: Record<keyof typeof en, string> = {
   "srv.invalidBody": "بيانات الطلب غير صالحة",
   "srv.aiUnavailable": "خدمة الذكاء الاصطناعي غير متاحة، حاول لاحقاً",
   "srv.internal": "خطأ داخلي في الخادم",
+  "srv.emailUnverified": "تحقق من بريدك الجامعي للمتابعة",
+  "srv.emailDomain": "استخدم بريدًا جامعيًا متحققًا منه للمتابعة",
+  "srv.emailConfig": "نطاقات البريد الجامعي غير مضبوطة",
+  "srv.rateLimited": "طلبات كثيرة، حاول مرة أخرى لاحقًا",
+  "srv.adminMismatch": "دور المشرف غير متزامن؛ سجّل الدخول من جديد",
+  "srv.alreadyAnswered": "أجبت عن هذا التقييم مسبقًا",
+  "srv.assessmentClosed": "هذا التقييم مغلق",
+  "srv.clubNotActive": "هذا النادي غير نشط",
 };
 
 export const errorsMessages = { en, ar };

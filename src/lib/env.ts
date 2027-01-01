@@ -1,18 +1,19 @@
-export const DEFAULT_MIN_RESPONSES = 5;
+import { DEFAULT_LLM_MODEL } from "@/lib/ai/config";
+import { DEFAULT_PRIVACY_THRESHOLD, resolvePrivacyThreshold } from "@/lib/privacy/policy";
 
-/**
- * Privacy threshold from the environment. Anything that is not a whole number >= 1
- * (blank, "abc", "0", "-2", "2.5") falls back to the default, so a typo can never switch the protection off.
- */
-export function parseMinResponses(raw: string | undefined, fallback = DEFAULT_MIN_RESPONSES): number {
-  const text = raw?.trim();
-  if (!text || !/^\d+$/.test(text)) return fallback;
-  const n = Number(text);
-  return n >= 1 ? n : fallback;
+export const DEFAULT_MIN_RESPONSES = DEFAULT_PRIVACY_THRESHOLD;
+
+/** Privacy threshold; production values are clamped to the safe floor. */
+export function parseMinResponses(
+  raw: string | undefined,
+  fallback = DEFAULT_MIN_RESPONSES,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+): number {
+  return resolvePrivacyThreshold(raw, nodeEnv, fallback);
 }
 
 export const env = {
-  llmModel: process.env.LLM_MODEL?.trim() || "claude-sonnet-5-5",
+  llmModel: process.env.LLM_MODEL?.trim() || DEFAULT_LLM_MODEL,
   minResponses: parseMinResponses(process.env.MIN_RESPONSES_THRESHOLD),
 };
 

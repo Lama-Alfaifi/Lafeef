@@ -7,6 +7,7 @@ import { AsyncView } from "@/components/features/AsyncView";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
+import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
 import { useAsync } from "@/hooks/useAsync";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -28,12 +29,12 @@ export default function AssessmentDetailPage() {
     return { assessment, clubName: club?.name ?? null, submitted: !!response };
   }, [assessmentId, uid]);
 
-  const back = <Link href="/assessment" className="text-sm font-medium underline">{t("common.back")}</Link>;
+  const back = <Link href="/assessment" className={buttonClass("secondary", "sm")}>{t("common.back")}</Link>;
 
   return (
     <AsyncView loading={loading} error={error} onRetry={reload}>
       {!data ? (
-        <EmptyState title={t("asm.notFound.title")} description={t("asm.notFound.desc")} action={<Link href="/assessment" className="text-sm font-medium text-brand-600 hover:underline">{t("asm.backToList")}</Link>} />
+        <EmptyState title={t("asm.notFound.title")} description={t("asm.notFound.desc")} action={<Link href="/assessment" className={buttonClass("secondary", "sm")}>{t("asm.backToList")}</Link>} />
       ) : (
         (() => {
           const clubName = data.clubName ?? t("club.your");
@@ -43,7 +44,7 @@ export default function AssessmentDetailPage() {
                 title={`${clubName} · ${data.assessment.weekId}`}
                 description={t("asm.detail.desc", { q: pluralize(locale, data.assessment.questions.length, PLURALS.questions), min: estimateMinutes(data.assessment.questions) })}
               />
-              <Card className="mx-auto max-w-2xl">
+              <Card className="mx-auto max-w-2xl rounded-card p-6 sm:p-8">
                 {data.submitted ? (
                   <Alert tone="success" title={t("asm.already.title")} action={back}>{t("asm.already.body")}</Alert>
                 ) : data.assessment.status !== "open" ? (

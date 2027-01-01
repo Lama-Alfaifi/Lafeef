@@ -11,16 +11,16 @@ export interface Crumb { label: string; href?: string }
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
   const { t } = useI18n();
   return (
-    <nav aria-label={t("ui.breadcrumb")} className="mb-3">
-      <ol className="flex flex-wrap items-center gap-1 text-sm text-slate-500">
+    <nav aria-label={t("ui.breadcrumb")} className="mb-4">
+      <ol className="flex flex-wrap items-center gap-1 text-sm text-muted">
         {items.map((c, i) => {
           const last = i === items.length - 1;
           const key = NAV_LABEL_KEYS[c.label];
           const text = key ? t(key) : c.label;
           return (
             <li key={`${c.label}-${i}`} className="flex items-center gap-1">
-              {c.href && !last ? <Link href={c.href} className="hover:text-brand-700 hover:underline">{text}</Link> : <span dir="auto" aria-current={last ? "page" : undefined} className={last ? "font-medium text-ink-800" : undefined}>{text}</span>}
-              {!last && <ChevronIcon className="h-3.5 w-3.5 text-slate-300" />}
+              {c.href && !last ? <Link href={c.href} className="rounded px-1 py-0.5 font-medium text-pine-700 underline-offset-4 hover:underline">{text}</Link> : <span dir="auto" aria-current={last ? "page" : undefined} className={last ? "font-bold text-ink-900" : undefined}>{text}</span>}
+              {!last && <ChevronIcon className="h-3.5 w-3.5 text-brass-500" />}
             </li>
           );
         })}

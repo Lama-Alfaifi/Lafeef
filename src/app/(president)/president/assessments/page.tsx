@@ -24,6 +24,8 @@ const ANALYSIS_KEYS: Record<string, MessageKey> = {
   done: "pa.analysis.done",
   already_analyzed: "pa.analysis.already",
   no_assessment: "pa.analysis.none",
+  in_progress: "pa.analysis.inProgress",
+  cooldown: "pa.analysis.cooldown",
 };
 const QTYPE_KEYS: Record<string, MessageKey> = {
   rating: "pa.qt.rating",
@@ -112,21 +114,26 @@ function Assessments({ club }: { club: Club }) {
                 <Card key={a.id}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="font-medium">{a.weekId} <Badge tone={a.status === "open" ? "green" : "gray"}>{a.status === "open" ? t("pa.open") : t("pa.closed")}</Badge></p>
-                      <p className="text-sm text-slate-500">
+                      <p className="flex flex-wrap items-center gap-2 font-bold text-ink-900"><span dir="ltr" className="tabular-nums">{a.weekId}</span> <Badge tone={a.status === "open" ? "green" : "gray"}>{a.status === "open" ? t("pa.open") : t("pa.closed")}</Badge></p>
+                      <p className="mt-1 text-sm tabular-nums text-muted">
                         {pluralize(locale, a.questions.length, PLURALS.questions)}
                         {s ? ` · ${pluralize(locale, s.responseCount, PLURALS.responses)} (${Math.round(s.responseRate * 100)}%)` : ""}
                       </p>
                     </div>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="ghost" onClick={() => setOpenId(openId === a.id ? null : a.id)}>{openId === a.id ? t("pa.hide") : t("pa.view")}</Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="ghost" aria-expanded={openId === a.id} aria-controls={`assessment-questions-${a.id}`} onClick={() => setOpenId(openId === a.id ? null : a.id)}>{openId === a.id ? t("pa.hide") : t("pa.view")}</Button>
                       {a.status === "open" && <Button size="sm" variant="secondary" onClick={() => setClosing(a)}>{t("pa.close")}</Button>}
                       {a.status === "closed" && !s && <Button size="sm" variant="secondary" loading={busy === a.id} onClick={() => runAnalysis(a)}>{t("pa.run")}</Button>}
                     </div>
                   </div>
                   {openId === a.id && (
-                    <ol className="mt-4 list-decimal space-y-1 ps-5 text-sm text-ink-700">
-                      {a.questions.map((q) => <li key={q.id} dir="auto">{q.text} <span className="text-xs text-slate-400">({QTYPE_KEYS[q.type] ? t(QTYPE_KEYS[q.type]!) : q.type.replace("_", " ")})</span></li>)}
+                    <ol id={`assessment-questions-${a.id}`} className="mt-4 list-decimal space-y-2 rounded-control border border-line bg-faint p-4 ps-9 text-sm leading-relaxed text-ink-800">
+                      {a.questions.map((q) => (
+                        <li key={q.id} dir="auto">
+                          <span className="break-words">{q.text}</span>{" "}
+                          <Badge>{QTYPE_KEYS[q.type] ? t(QTYPE_KEYS[q.type]!) : q.type.replace("_", " ")}</Badge>
+                        </li>
+                      ))}
                     </ol>
                   )}
                 </Card>

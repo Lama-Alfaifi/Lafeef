@@ -3,7 +3,7 @@
 import { AsyncView } from "@/components/features/AsyncView";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatusBadge } from "@/components/ui/Badge";
-import { StatCard } from "@/components/ui/Card";
+import { StatCard, StatGrid } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
 import { useAsync } from "@/hooks/useAsync";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -33,11 +33,12 @@ export default function MyActivityPage() {
     <>
       <PageHeader title={t("act.title")} description={t("act.desc")} />
       <AsyncView loading={loading} error={error} onRetry={reload}>
-        <div className="mb-6 grid gap-4 sm:grid-cols-2">
+        <StatGrid className="mb-6 lg:grid-cols-2">
           <StatCard label={t("act.stat.memberships")} value={data?.clubs ?? 0} />
           <StatCard label={t("act.stat.assessments")} value={data?.responses ?? 0} />
-        </div>
+        </StatGrid>
         <DataTable
+          caption={t("act.title")}
           rows={data?.rows ?? []} rowKey={(r) => r.id} emptyTitle={t("act.empty")}
           columns={[
             { header: t("col.date"), cell: (r) => formatDate(r.when) },

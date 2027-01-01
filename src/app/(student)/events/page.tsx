@@ -4,14 +4,17 @@ import { useMemo, useState } from "react";
 import { AsyncView } from "@/components/features/AsyncView";
 import { EventCalendar } from "@/components/features/EventCalendar";
 import { EventPassPanel } from "@/components/features/EventPassPanel";
+import { CategoryMotif, ClubIdentityMark } from "@/components/features/VisualIndex";
+import { WeekRhythm } from "@/components/features/SemesterTableScene";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { EmptyState } from "@/components/ui/States";
+import { FilterBar } from "@/components/ui/FilterBar";
+import { CheckIcon, ClockIcon, PinIcon } from "@/components/ui/Icon";
 import { TabPanel, Tabs } from "@/components/ui/Tabs";
 import { useAsync } from "@/hooks/useAsync";
 import { usePagination } from "@/hooks/usePagination";
@@ -59,25 +62,25 @@ function EventCard({ event, club, mine, initialGoing, attended }: CardProps) {
   };
 
   return (
-    <Card className="flex gap-4">
-      <div aria-hidden="true" className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-        <span className="text-lg font-semibold leading-none">{d.getDate()}</span>
-        <span className="text-xs uppercase">{fmt(d, { month: "short" })}</span>
+    <article className="flex gap-5 border-t border-line py-5 first:border-t-0 first:pt-0">
+      <div aria-hidden="true" className="w-14 shrink-0">
+        <span className="block font-display text-4xl font-semibold leading-none tabular-nums text-ink-900">{d.getDate()}</span>
+        <span className="mt-1 block text-sm text-muted">{fmt(d, { month: "short" })}</span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p dir="auto" className="font-medium">{event.title}</p>
+          <h2 dir="auto" className="break-words font-display text-2xl font-semibold leading-snug text-ink-900">{event.title}</h2>
           {mine && <Badge tone="green">{t("ev.yourClub")}</Badge>}
           {attended && <Badge tone="green">{t("ev.attended")}</Badge>}
         </div>
-        <p dir="auto" className="text-sm text-slate-500">{club} · {formatDate(event.startsAt)}{event.location ? ` · ${event.location}` : ""}</p>
-        {event.description && <p dir="auto" className="mt-2 line-clamp-3 text-sm text-ink-700">{event.description}</p>}
+        <p dir="auto" className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"><span className="inline-flex items-center gap-2"><ClubIdentityMark name={club} size="sm" className="h-7 w-7 text-xs" /><span className="font-semibold">{club}</span></span><span className="inline-flex items-center gap-1"><ClockIcon className="h-4 w-4" />{formatDate(event.startsAt)}</span>{event.location && <span className="inline-flex items-center gap-1"><PinIcon className="h-4 w-4" />{event.location}</span>}</p>
+        {event.description && <p dir="auto" className="mt-2 line-clamp-3 break-words text-sm leading-relaxed text-muted">{event.description}</p>}
 
         {mine && !attended && state !== "closed" && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {going ? (
               <>
-                <span className="text-sm font-semibold text-mint-700">{t("ev.going")}</span>
+                <Badge tone="green"><CheckIcon className="h-3.5 w-3.5" />{t("ev.going")}</Badge>
                 {state === "open" && (
                   <Button size="sm" onClick={() => setShowPass((v) => !v)}>
                     {showPass ? t("ev.hidePass") : t("ev.showPass")}
@@ -94,10 +97,10 @@ function EventCard({ event, club, mine, initialGoing, attended }: CardProps) {
             )}
           </div>
         )}
-        {error && <p role="alert" className="mt-2 text-sm text-coral-700">{error}</p>}
+        {error && <p role="alert" className="mt-2 rounded-control border border-clay-200 bg-clay-50 px-3 py-2 text-sm font-semibold text-clay-700">{error}</p>}
         {showPass && going && <EventPassPanel eventId={event.id} />}
       </div>
-    </Card>
+    </article>
   );
 }
 
@@ -113,8 +116,7 @@ export default function EventsPage() {
       listAllEvents(),
       listClubs(),
       listMyMemberships(uid),
-      // RSVP data is an enhancement: if it fails, the events list still loads.
-      getMyEventStatus().catch(() => ({ rsvps: [] as string[], attended: [] as string[] })),
+      getMyEventStatus(),
     ]);
     const active = clubs.filter((c) => c.status === "active");
     return {
@@ -138,9 +140,9 @@ export default function EventsPage() {
   const calendarEvents = useMemo(() => visible.map((e) => ({ id: e.id, title: e.title, startsAt: e.startsAt, subtitle: data?.names.get(e.clubId) })), [visible, data]);
 
   const list = (pager: typeof upcomingPager, emptyTitle: string) =>
-    pager.total === 0 ? <EmptyState title={emptyTitle} description={query || clubId ? t("ev.clearHint") : undefined} /> : (
+    pager.total === 0 ? <EmptyState variant={query || clubId ? "no-results" : "no-data"} title={emptyTitle} description={query || clubId ? t("ev.clearHint") : undefined} /> : (
       <>
-        <ul className="space-y-3">
+        <ul>
           {pager.items.map((e) => (
             <li key={e.id}>
               <EventCard
@@ -160,14 +162,20 @@ export default function EventsPage() {
   return (
     <>
       <PageHeader title={t("ev.title")} description={t("ev.desc")} />
-      <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_220px]">
+      <FilterBar label={t("ev.searchLabel")}>
         <SearchInput value={query} onChange={setQuery} label={t("ev.searchLabel")} placeholder={t("ev.searchPh")} />
         <Select value={clubId} onChange={(e) => setClubId(e.target.value)} aria-label={t("ev.filterClub")}>
           <option value="">{t("ev.allClubs")}</option>
           {data?.active.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
-      </div>
+      </FilterBar>
       <AsyncView loading={loading} error={error} onRetry={reload}>
+        {upcoming.length > 0 && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-y border-line py-3">
+            <WeekRhythm active={upcoming.map((e) => new Date(e.startsAt).getDay())} label={t("ev.upcoming")} />
+            <CategoryMotif seed={upcoming.map((e) => e.clubId).join("-")} className="h-8 w-16" />
+          </div>
+        )}
         <Tabs id="events" label={t("ev.views")} value={tab} onChange={setTab} items={[
           { value: "upcoming", label: t("ev.upcoming"), count: upcoming.length },
           { value: "past", label: t("ev.past"), count: past.length },

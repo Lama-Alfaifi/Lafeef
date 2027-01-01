@@ -23,10 +23,23 @@ export function parseHours(raw: string): ParsedHours {
   return validHours(n) ? { ok: true, value: roundHours(n) } : { ok: false };
 }
 
-/** Hours from events the student really checked in to. Events without hours (or deleted ones) add nothing. */
-export function sumAttendedHours(attendedEventIds: Iterable<string>, events: readonly { id: string; hours?: number }[]): number {
-  const attended = new Set(attendedEventIds);
+export interface AttendedHoursLike { eventId: string; hoursAwarded?: number }
+
+/** Prefer the check-in hours snapshot; fall back to event hours for legacy records. */
+export function sumAttendedHours(
+  attended: Iterable<string | AttendedHoursLike>,
+  events: readonly { id: string; hours?: number }[],
+): number {
+  const eventHours = new Map(events.flatMap((e) => (validHours(e.hours) ? [[e.id, e.hours] as const] : [])));
+  const seen = new Set<string>();
   let total = 0;
-  for (const e of events) if (attended.has(e.id) && validHours(e.hours)) total += e.hours;
+  for (const item of attended) {
+    const eventId = typeof item === "string" ? item : item.eventId;
+    if (seen.has(eventId)) continue;
+    seen.add(eventId);
+    const snapshot = typeof item === "string" ? undefined : item.hoursAwarded;
+    if (typeof snapshot === "number" && Number.isFinite(snapshot) && snapshot >= 0 && snapshot <= MAX_EVENT_HOURS) total += snapshot;
+    else total += eventHours.get(eventId) ?? 0;
+  }
   return roundHours(total);
 }

@@ -11,7 +11,13 @@ const week = (weekId: string, average: number | null, over: Partial<WeeklyAnalyt
   metrics: average === null ? [] : [{ metricKey: "m", label: "m", average, responseCount: 8, distribution: {} }],
   ...over,
 });
-const done = (id: string, base: number): Recommendation => rec(id, { status: "completed", metricKey: "m", valueAtCompletion: base, completedWeekId: "2026-W10" });
+// Created in 2026-W10: baseline frozen then, measurement window W12..W14.
+const done = (id: string, base: number): Recommendation => rec(id, {
+  status: "completed", metricKey: "m", baselineValue: base, baselineWeekId: "2026-W10",
+  targetValue: Math.min(5, base + 0.3), measurementWeekId: "2026-W12",
+  measurementDeadlineWeekId: "2026-W14", measurementStatus: "pending",
+  valueAtCompletion: base, completedWeekId: "2026-W10", createdAt: Date.UTC(2026, 2, 2),
+});
 
 describe("recommendation lists", () => {
   const recs = [rec("a", { createdAt: 1 }), rec("b", { status: "in_progress", createdAt: 3 }), rec("c", { status: "completed", createdAt: 2 }), rec("d", { status: "dismissed", createdAt: 4 })];
@@ -31,10 +37,11 @@ describe("before/after measurement", () => {
     expect(improvementFor(rec("a", { status: "completed" }), [])).toEqual({ kind: "not_applicable" });
   });
   it("waits when no later week has a visible value", () => {
-    expect(improvementFor(done("a", 3), [week("2026-W10", 3), week("2026-W11", 4, { belowThreshold: true })])).toEqual({ kind: "waiting", valueAtCompletion: 3 });
+    expect(improvementFor(done("a", 3), [week("2026-W10", 3), week("2026-W12", 4, { belowThreshold: true })]))
+      .toMatchObject({ kind: "waiting", valueAtCompletion: 3, measurementWeekId: "2026-W12", deadlineWeekId: "2026-W14" });
   });
-  it("compares with the newest later week and uses non-causal wording", () => {
-    const r = improvementFor(done("a", 3), [week("2026-W12", 3.8), week("2026-W11", 3.2), week("2026-W10", 3)]);
+  it("measures at the first visible week inside the frozen window, never later", () => {
+    const r = improvementFor(done("a", 3), [week("2026-W20", 4.9), week("2026-W13", 3.9), week("2026-W12", 3.8), week("2026-W11", 3.2), week("2026-W10", 3)]);
     expect(r).toMatchObject({ kind: "measured", baseline: 3, current: 3.8, change: 0.8, direction: "improving", weekId: "2026-W12" });
     if (r.kind === "measured") {
       expect(r.label).toBe("Score increased after the recommendation was implemented");
@@ -42,13 +49,16 @@ describe("before/after measurement", () => {
     }
   });
   it("treats changes under 0.3 as stable", () => {
-    const r = improvementFor(done("a", 3), [week("2026-W11", 3.2)]);
+    const r = improvementFor(done("a", 3), [week("2026-W12", 3.2)]);
     expect(r).toMatchObject({ kind: "measured", direction: "stable" });
   });
   it("summarises measured outcomes", () => {
-    const analytics = [week("2026-W11", 4)];
+    const analytics = [week("2026-W12", 4)];
     const s = improvementSummary([done("a", 3), done("b", 4), done("c", 4.8), rec("d")], analytics);
     expect(s).toEqual({ measured: 3, increased: 1, stable: 1, decreased: 1, waiting: 0 });
     expect(improvementSummary([done("a", 3)], [week("2026-W10", 3)])).toMatchObject({ measured: 0, waiting: 1 });
+    // Past the deadline with no visible in-window week: expired, not waiting forever.
+    expect(improvementFor(done("a", 3), [week("2026-W15", 4)]))
+      .toEqual({ kind: "expired", baseline: 3, deadlineWeekId: "2026-W14" });
   });
 });

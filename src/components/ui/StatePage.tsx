@@ -1,13 +1,13 @@
 import { cn } from "@/utils/format";
 
-/** Full-area message for not-found, unauthorized and fatal-error screens. */
+/** Full-area message for not-found, unauthorized, verification and fatal-error screens. */
 export function StatePage({ icon, title, description, actions, tone = "neutral" }: { icon: React.ReactNode; title: string; description?: string; actions?: React.ReactNode; tone?: "neutral" | "danger" }) {
   return (
-    <main className="flex min-h-[60vh] items-center justify-center px-6 py-16">
-      <div className="max-w-md text-center">
-        <div className={cn("mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl [&>svg]:h-7 [&>svg]:w-7", tone === "danger" ? "bg-coral-50 text-coral-700" : "bg-brand-50 text-brand-600")}>{icon}</div>
-        <h1 className="text-2xl font-semibold text-ink-900">{title}</h1>
-        {description && <p className="mt-2 text-sm text-ink-700">{description}</p>}
+    <main className="flex min-h-[70vh] items-center justify-center px-4 py-16">
+      <div className="w-full max-w-md rounded-card border border-line bg-surface px-6 py-10 text-center sm:px-10">
+        <div className={cn("mx-auto mb-5 flex h-16 w-14 items-center justify-center rounded-control border [&>svg]:h-7 [&>svg]:w-7", tone === "danger" ? "border-clay-200 bg-clay-100 text-clay-700" : "border-brass-200 bg-brass-100 text-brass-700")}>{icon}</div>
+        <h1 className="text-2xl font-bold text-ink-900">{title}</h1>
+        {description && <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>}
         {actions && <div className="mt-6 flex flex-wrap justify-center gap-3">{actions}</div>}
       </div>
     </main>

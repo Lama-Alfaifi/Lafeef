@@ -55,7 +55,7 @@ describe("user-safe error messages", () => {
 
 describe("formatting helpers", () => {
   it("formats scores and percentages", () => {
-    expect(formatScore(3.84)).toBe("3.8 / 5");
+    expect(formatScore(3.84)).toBe("\u200e3.8 / 5\u200e"); // LRM-isolated for RTL
     expect(formatScore(null)).toBe("—");
     expect(formatPercent(0.456)).toBe("46%");
     expect(formatPercent(undefined)).toBe("—");

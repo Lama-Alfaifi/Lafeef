@@ -1,6 +1,5 @@
-import { deleteField, doc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase/client";
+import { apiPost } from "@/lib/api";
 
-/** President/admin only (enforced by the Firestore rules). `null` removes the hours. */
+/** President/admin only (enforced server-side, with audit log). `null` removes future/default hours. */
 export const setEventHours = (eventId: string, hours: number | null) =>
-  updateDoc(doc(db, "events", eventId), { hours: hours === null ? deleteField() : hours });
+  apiPost<{ ok: true; hours: number | null }>("/api/events/hours", { eventId, hours });

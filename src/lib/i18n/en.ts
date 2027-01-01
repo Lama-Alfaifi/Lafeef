@@ -26,6 +26,7 @@ export const baseEn = {
   "common.notifications": "Notifications",
   "common.noNotifications": "You're all caught up.",
   "common.markAllRead": "Mark all as read",
+  "common.loadMore": "Load more",
   "common.tryAgain": "Try again",
   "common.skip": "Skip to content",
   "common.homeAria": "Lafeef home",
@@ -72,14 +73,18 @@ export const baseEn = {
   "shell.unread": "{n} unread",
   "shell.notificationsAria": "Notifications",
   "shell.notificationsAriaUnread": "Notifications, {n} unread",
+  "shell.workspace": "Your workspace",
+  "landing.eyebrow": "University clubs · one shared ledger",
 
   "landing.sections": "Sections",
   "landing.nav.numbers": "Numbers",
   "landing.hero.title": "Find your people. Join a club. Make it better every week.",
   "landing.hero.body":
-    "Lafeef brings every university club into one place: discover clubs, join events, share anonymous weekly feedback and watch your club improve.",
+    "Lafeef brings every university club into one place: discover clubs, join events, share confidential weekly feedback shown only in aggregate and watch your club improve.",
   "landing.hero.cta": "Create your account",
   "landing.hero.have": "I already have one",
+  "landing.scene.aria": "Club members gathered at one table under the week timetable",
+  "landing.scene.caption": "The club week, on one table",
   "landing.sticker.students": "Students on Lafeef",
   "landing.numbers.title": "The community right now",
   "landing.numbers.failed": "Live numbers are unavailable at the moment. Try again in a few minutes.",
@@ -94,7 +99,7 @@ export const baseEn = {
   "landing.roles.title": "Made for everyone on campus",
   "landing.roles.student.title": "Students",
   "landing.roles.student.body":
-    "Browse clubs, join with one tap, see upcoming events and answer a short weekly check-in. Your answers stay anonymous.",
+    "Browse clubs, join with one tap, see upcoming events and answer a short weekly check-in. Your answers stay confidential and are shown only in aggregate.",
   "landing.roles.president.title": "Club presidents",
   "landing.roles.president.body":
     "See participation and satisfaction week by week, read AI insights built from real responses and track every improvement you try.",

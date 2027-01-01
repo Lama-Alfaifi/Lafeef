@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { AsyncView } from "@/components/features/AsyncView";
 import { ClubCard } from "@/components/features/ClubCard";
-import { Card, StatCard } from "@/components/ui/Card";
+import { WeekRhythm } from "@/components/features/SemesterTableScene";
+import { ClubIdentityMark, CountTicks } from "@/components/features/VisualIndex";
+import { StatCard, StatGrid } from "@/components/ui/Card";
+import { SectionHeading } from "@/components/ui/Section";
+import { Alert } from "@/components/ui/Alert";
+import { buttonClass } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
 import { useAsync } from "@/hooks/useAsync";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -15,7 +20,6 @@ import { listActiveClubs } from "@/services/clubs";
 import { listCategories } from "@/services/categories";
 import { listMyMemberships } from "@/services/memberships";
 import { listMyPendingAssignments } from "@/services/assignments";
-import { accentNameFor } from "@/utils/accent";
 import { formatDate } from "@/utils/format";
 import { recommendClubs } from "@/utils/recommend";
 
@@ -34,15 +38,11 @@ export default function StudentHome() {
 
   return (
     <>
-      <section className="relative mb-6 overflow-hidden rounded-3xl bg-brand-500 p-6 text-white shadow-glow sm:p-8">
-        <span aria-hidden="true" className="absolute -end-10 -top-16 h-56 w-56 rounded-full bg-brand-400/70" />
-        <span aria-hidden="true" className="absolute -bottom-16 end-1/3 h-40 w-40 rounded-full bg-brand-600/60" />
-        <span aria-hidden="true" className="absolute end-12 top-10 h-4 w-4 rounded-full bg-sun-400" />
-        <div className="relative max-w-lg">
-          <h1 dir="auto" className="font-display text-3xl font-black sm:text-4xl">{t("home.hello", { name: profile?.name.split(" ")[0] ?? "" })}</h1>
-          <p className="mt-2 text-brand-50">{t("home.sub")}</p>
-        </div>
-      </section>
+      <header className="mb-8">
+        <p className="eyebrow">{t("home.eyebrow")}</p>
+        <h1 dir="auto" className="mt-2 text-display-sm text-ink-900 sm:text-display-md">{t("home.hello", { name: profile?.name.split(" ")[0] ?? "" })}</h1>
+        <p className="mt-2 max-w-reading leading-relaxed text-muted">{t("home.sub")}</p>
+      </header>
       <AsyncView loading={loading} error={error} onRetry={reload}>
         {data && (() => {
           const { memberships, clubs, categories, events, approved, assessments, assignments } = data;
@@ -52,39 +52,47 @@ export default function StudentHome() {
           const upcoming = events.filter((e) => e.startsAt >= Date.now() && approved.includes(e.clubId)).slice(0, 4);
           const picks = recommendClubs(clubs, categories, profile?.interests ?? [], new Set(memberships.map((m) => m.clubId)));
           return (
-            <div className="space-y-6">
+            <div className="space-y-10">
               {assignments.length > 0 && (
-                <Card tone="violet" className="border-brand-200">
-                  {t("home.nomination")} <Link href="/notifications" className="font-medium text-brand-700 underline">{t("home.review")}</Link>
-                </Card>
+                <Alert tone="warning" action={<Link href="/notifications" className={buttonClass("secondary", "sm")}>{t("home.review")}</Link>}>
+                  {t("home.nomination")}
+                </Alert>
               )}
-              <div className="grid gap-4 sm:grid-cols-3">
-                <StatCard label={t("home.stat.joined")} value={approved.length} />
-                <StatCard label={t("home.stat.pending")} value={memberships.filter((m) => m.status === "pending").length} />
-                <StatCard label={t("home.stat.toComplete")} value={todo} hint={todo ? t("home.hint.about2") : t("home.hint.done")} />
-              </div>
+              <StatGrid className="lg:grid-cols-3">
+                <StatCard label={t("home.stat.joined")} value={approved.length} visual={<CountTicks value={approved.length} label={`${t("home.stat.joined")} ${approved.length}`} />} />
+                <StatCard label={t("home.stat.pending")} value={memberships.filter((m) => m.status === "pending").length} visual={<CountTicks value={memberships.filter((m) => m.status === "pending").length} label={t("home.stat.pending")} />} />
+                <StatCard label={t("home.stat.toComplete")} value={todo} hint={todo ? t("home.hint.about2") : t("home.hint.done")} visual={<CountTicks value={todo} label={`${t("home.stat.toComplete")} ${todo}`} />} />
+              </StatGrid>
               {todo > 0 && (
-                <Card tone="sun" className="flex items-center justify-between">
-                  <span>{pluralize(locale, todo, PLURALS.weeklyWaiting)}</span>
-                  <Link href="/assessment" className="text-sm font-medium text-brand-600 hover:underline">{t("home.start")}</Link>
-                </Card>
+                <Alert tone="info" action={<Link href="/assessment" className={buttonClass("primary", "sm")}>{t("home.start")}</Link>}>
+                  {pluralize(locale, todo, PLURALS.weeklyWaiting)}
+                </Alert>
               )}
               <section>
-                <h2 className="mb-3 font-display text-xl font-black">{t("home.upcoming")}</h2>
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <SectionHeading title={t("home.upcoming")} />
+                  <WeekRhythm active={upcoming.map((e) => new Date(e.startsAt).getDay())} label={t("home.upcoming")} />
+                </div>
                 {upcoming.length === 0 ? <EmptyState title={t("ev.noUpcoming")} description={t("home.noUp.desc")} /> : (
-                  <ul className="space-y-2">
+                  <ul className="divide-y divide-line border-y border-line">
                     {upcoming.map((e) => (
-                      <li key={e.id}><Card tone={accentNameFor(e.title)} className="lift"><p dir="auto" className="font-medium">{e.title}</p><p dir="auto" className="text-sm text-ink-700">{clubName.get(e.clubId)} · {formatDate(e.startsAt)}{e.location ? ` · ${e.location}` : ""}</p></Card></li>
+                      <li key={e.id} className="flex items-baseline gap-4 py-4">
+                        <span aria-hidden="true" className="w-12 shrink-0 border-s-2 border-brass-700 ps-2.5 font-display text-3xl font-semibold leading-none tabular-nums text-ink-900">{new Date(e.startsAt).getDate()}</span>
+                        <div className="min-w-0">
+                          <p dir="auto" className="break-words font-bold text-ink-900">{e.title}</p>
+                          <p dir="auto" className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 break-words text-sm text-muted"><ClubIdentityMark name={clubName.get(e.clubId) ?? ""} size="sm" className="h-7 w-7 text-xs" /><span>{clubName.get(e.clubId)} · {formatDate(e.startsAt)}{e.location ? ` · ${e.location}` : ""}</span></p>
+                        </div>
+                      </li>
                     ))}
                   </ul>
                 )}
               </section>
               <section>
-                <h2 className="mb-3 font-display text-xl font-black">{t("home.maybe")}</h2>
+                <SectionHeading title={t("home.maybe")} />
                 {picks.length === 0 ? (
-                  <EmptyState title={t("home.noSug.title")} description={t("home.noSug.desc")} action={<Link href="/clubs" className="text-sm font-medium text-brand-600 hover:underline">{t("asm.explore")}</Link>} />
+                  <EmptyState title={t("home.noSug.title")} description={t("home.noSug.desc")} action={<Link href="/clubs" className={buttonClass("secondary", "sm")}>{t("asm.explore")}</Link>} />
                 ) : (
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{picks.map((c) => <ClubCard key={c.id} club={c} categoryName={catName.get(c.categoryId)} />)}</div>
+                  <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">{picks.map((c) => <ClubCard key={c.id} club={c} categoryName={catName.get(c.categoryId)} />)}</div>
                 )}
               </section>
             </div>

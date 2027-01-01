@@ -1,3 +1,5 @@
+import { sampleEvenly, stripControlPatterns } from "./promptSafety";
+
 const ARABIC_DIACRITICS = /[\u064B-\u065F\u0670\u0640]/g; // tashkeel + tatweel
 
 function normalizeDigits(s: string): string {
@@ -26,8 +28,8 @@ function namePattern(part: string): string {
  * Best-effort PII removal for free-text feedback before it reaches the LLM.
  * Not a guarantee: it complements aggregation and the minimum-response threshold.
  */
-export function sanitizeFeedback(text: string, knownNames: string[] = []): string {
-  let out = normalizeArabicText(text)
+export function sanitizeFeedback(text: string, knownNames: string[] = [], maxChars = 500): string {
+  let out = stripControlPatterns(normalizeArabicText(text))
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]")
     .replace(/(?:\+?\d[\s-]?){8,15}/g, "[phone]")
     .replace(/https?:\/\/\S+/g, "[link]");
@@ -39,15 +41,24 @@ export function sanitizeFeedback(text: string, knownNames: string[] = []): strin
       out = out.replace(re, "[name]");
     }
   }
-  return out.trim().slice(0, 500);
+  return out.trim().slice(0, Math.max(0, maxChars));
 }
 
-/** Prepare a shuffled, de-linked list of comments so order cannot identify a student. */
-export function prepareComments(raw: string[], knownNames: string[] = []): string[] {
-  const cleaned = raw.map((t) => sanitizeFeedback(t, knownNames)).filter((t) => t.length >= 3);
+export interface PrepareCommentsOptions {
+  maxCount?: number;
+  maxChars?: number;
+  random?: () => number;
+}
+
+/** Prepare a shuffled, capped, de-linked list so order cannot identify a student. */
+export function prepareComments(raw: string[], knownNames: string[] = [], options: PrepareCommentsOptions = {}): string[] {
+  const random = options.random ?? Math.random;
+  const cleaned = raw
+    .map((t) => sanitizeFeedback(t, knownNames, options.maxChars ?? 500))
+    .filter((t) => t.length >= 3);
   for (let i = cleaned.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [cleaned[i], cleaned[j]] = [cleaned[j]!, cleaned[i]!];
   }
-  return cleaned;
+  return options.maxCount === undefined ? cleaned : sampleEvenly(cleaned, options.maxCount);
 }

@@ -23,7 +23,7 @@ export default function GlobalRouteError({ error, reset }: { error: Error & { di
       actions={
         <>
           <Button onClick={reset}>{t("gerr.retry")}</Button>
-          <Link href="/" className="inline-flex items-center rounded-lg px-4 py-2 text-sm font-medium text-ink-700 ring-1 ring-brand-200 hover:bg-brand-50">{t("gerr.home")}</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center rounded-control bg-surface px-5 py-2.5 text-sm font-semibold text-ink-900 ring-1 ring-line hover:bg-faint">{t("gerr.home")}</Link>
         </>
       }
     />

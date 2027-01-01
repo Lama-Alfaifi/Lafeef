@@ -39,26 +39,26 @@ export function SupportButton({ className, compact }: { className?: string; comp
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-3.5 py-2 text-sm font-semibold text-mint-700 transition duration-200 hover:bg-mint-200 active:scale-[0.97]"
+        className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-sm font-semibold text-pine-700 transition duration-fast hover:border-muted hover:bg-faint"
       >
         <HeadsetIcon className="h-4 w-4" />
         <span className={compact ? "sr-only sm:not-sr-only" : undefined}>{t("common.support")}</span>
       </button>
       {open && (
-        <div role="dialog" aria-label={t("support.dialog")} className="absolute end-0 z-50 mt-2 w-72 max-w-[85vw] animate-pop rounded-2xl border-2 border-white bg-sun-50 p-4 shadow-pop">
-          <p className="font-display text-base font-black text-ink-900">{t("support.title")}</p>
-          <p className="mt-1 text-sm text-ink-700">{t("support.body")}</p>
+        <div role="dialog" aria-label={t("support.dialog")} className="absolute end-0 z-50 mt-2 w-72 max-w-[85vw] animate-pop rounded-card border border-line bg-surface p-4 shadow-pop">
+          <p className="text-base font-bold text-ink-900">{t("support.title")}</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">{t("support.body")}</p>
           {SUPPORT_EMAIL ? (
             <a
               href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("support.subject"))}`}
               dir="ltr"
-              className="mt-3 flex items-center gap-2 break-all rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-sun-200 transition hover:bg-brand-50"
+              className="mt-3 flex items-center gap-2 break-all rounded-control bg-faint px-3 py-2.5 text-sm font-semibold text-pine-700 ring-1 ring-line transition hover:bg-brass-50"
             >
               <MailIcon className="h-4 w-4" />
               {SUPPORT_EMAIL}
             </a>
           ) : (
-            <p className="mt-3 rounded-xl bg-white px-3 py-2.5 text-sm text-ink-700 ring-1 ring-sun-200">{t("support.notSetUp")}</p>
+            <p className="mt-3 rounded-control bg-faint px-3 py-2.5 text-sm leading-relaxed text-muted ring-1 ring-line">{t("support.notSetUp")}</p>
           )}
         </div>
       )}

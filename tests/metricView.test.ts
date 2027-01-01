@@ -5,16 +5,17 @@ import type { Club, MetricValue, WeeklyAnalytics } from "@/types";
 const metric = (metricKey: string, average: number, distribution: Record<string, number> = {}): MetricValue => ({ metricKey, label: metricKey, average, responseCount: 10, distribution });
 const week = (weekId: string, over: Partial<WeeklyAnalytics> = {}): WeeklyAnalytics => ({
   id: `c_${weekId}`, clubId: "c", weekId, responseCount: 6, eligibleMembers: 12, responseRate: 0.5, overallSatisfaction: 4,
-  metrics: [], trends: {}, belowThreshold: false, computedAt: 0, ...over,
+  metrics: over.overallSatisfaction === null ? [] : [metric("overall_satisfaction", over.overallSatisfaction ?? 4)], trends: {}, belowThreshold: false, computedAt: 0, ...over,
 });
 
 describe("metric view-models", () => {
   it("derives the previous value from the stored change", () => {
     const cards = metricCards({
+      weekId: "2026-W42",
       metrics: [metric("a", 4.2), metric("b", 3.1)],
-      trends: { a: { change: 0.4, direction: "improving" } },
+      trends: { a: { change: 0.4, direction: "improving", previousWeekId: "2026-W40", gapWeeks: 2 } },
     });
-    expect(cards[0]).toMatchObject({ metricKey: "a", current: 4.2, previous: 3.8, change: 0.4, direction: "improving" });
+    expect(cards[0]).toMatchObject({ metricKey: "a", current: 4.2, previous: 3.8, change: 0.4, direction: "improving", previousWeekId: "2026-W40", gapWeeks: 2 });
     expect(cards[1]).toMatchObject({ metricKey: "b", previous: null, change: null, direction: null });
   });
   it("finds the strongest and weakest metric, and does not repeat a lone metric", () => {

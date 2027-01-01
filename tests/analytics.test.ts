@@ -65,12 +65,12 @@ describe("weekly analytics", () => {
 
   it("computes metrics, rate and trends vs previous week", () => {
     const res = computeWeeklyAnalytics({
-      clubId: "c", weekId: "w", questions, responses, eligibleMembers: 10, minResponses: 5,
-      previous: { metrics: [{ metricKey: "hands_on", label: "", average: 2, responseCount: 5, distribution: {} }] },
+      clubId: "c", weekId: "2026-W41", questions, responses, eligibleMembers: 10, minResponses: 5,
+      previousWeeks: [{ weekId: "2026-W40", metrics: [{ metricKey: "hands_on", label: "", average: 2, responseCount: 5, distribution: {} }] }],
     });
     expect(res.responseRate).toBe(0.5);
     expect(res.overallSatisfaction).toBe(4);
-    expect(res.trends.hands_on).toEqual({ change: 1, direction: "improving" });
+    expect(res.trends.hands_on).toEqual({ change: 1, direction: "improving", previousWeekId: "2026-W40", gapWeeks: 1 });
   });
 });
 
@@ -99,10 +99,10 @@ import type { WeeklyAnalytics } from "@/types";
 describe("university aggregate", () => {
   const mk = (clubId: string, weekId: string, sat: number | null, below = false): WeeklyAnalytics => ({
     id: `${clubId}_${weekId}`, clubId, weekId, responseCount: 6, eligibleMembers: 10, responseRate: 0.6,
-    overallSatisfaction: sat, metrics: [], trends: {}, belowThreshold: below, computedAt: 0,
+    overallSatisfaction: sat, metrics: sat === null ? [] : [{ metricKey: "overall_satisfaction", label: "Overall", average: sat, responseCount: 6, distribution: {} }], trends: {}, belowThreshold: below, computedAt: 0,
   });
-  it("averages only visible clubs", () => {
+  it("weights by respondents/members and excludes sparse clubs entirely", () => {
     const res = aggregateByWeek([mk("a", "2026-W40", 4), mk("b", "2026-W40", 3), mk("c", "2026-W40", null, true)]);
-    expect(res).toEqual([{ weekId: "2026-W40", clubs: 3, responses: 18, avgSatisfaction: 3.5, avgResponseRate: 0.6 }]);
+    expect(res).toEqual([{ weekId: "2026-W40", clubs: 2, responses: 12, eligibleMembers: 20, avgSatisfaction: 3.5, avgResponseRate: 0.6 }]);
   });
 });

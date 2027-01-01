@@ -34,11 +34,11 @@ export function EventCalendar({ events }: { events: CalendarEvent[] }) {
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
       <Card>
         <div className="mb-3 flex items-center justify-between">
-          <button type="button" onClick={() => move(-1)} aria-label={t("cal.prev")} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-brand-50"><ChevronIcon className="rotate-180" /></button>
-          <h2 className="font-semibold" aria-live="polite">{title}</h2>
-          <button type="button" onClick={() => move(1)} aria-label={t("cal.next")} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-brand-50"><ChevronIcon /></button>
+          <button type="button" onClick={() => move(-1)} aria-label={t("cal.prev")} className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-surface hover:bg-faint"><ChevronIcon className="rotate-180" /></button>
+          <h2 className="font-bold text-ink-900" aria-live="polite">{title}</h2>
+          <button type="button" onClick={() => move(1)} aria-label={t("cal.next")} className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-surface hover:bg-faint"><ChevronIcon /></button>
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-500">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-muted">
           {weekdays.map((d, i) => <div key={i} className="py-1">{d}</div>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
@@ -53,27 +53,27 @@ export function EventCalendar({ events }: { events: CalendarEvent[] }) {
                 aria-pressed={isSelected}
                 aria-label={`${formatDate(c.date)}${count ? `, ${pluralize(locale, count, PLURALS.events)}` : ""}`}
                 className={cn(
-                  "relative flex h-12 flex-col items-center justify-center rounded-lg text-sm transition",
-                  c.inMonth ? "text-ink-800 hover:bg-brand-50" : "text-slate-300 hover:bg-brand-50",
-                  c.key === todayKey && !isSelected && "ring-1 ring-brand-400",
-                  isSelected && "bg-brand-600 text-white hover:bg-brand-600",
+                  "relative flex min-h-11 flex-col items-center justify-center rounded-control text-sm font-medium tabular-nums transition duration-fast",
+                  c.inMonth ? "text-ink-800 hover:bg-faint" : "text-muted/60 hover:bg-faint",
+                  c.key === todayKey && !isSelected && "ring-2 ring-brass-500",
+                  isSelected && "bg-pine-700 font-bold text-white hover:bg-pine-700",
                 )}
               >
                 {c.date.getDate()}
-                {count > 0 && <span aria-hidden="true" className={cn("mt-0.5 h-1.5 w-1.5 rounded-full", isSelected ? "bg-white" : "bg-brand-500")} />}
+                {count > 0 && <span aria-hidden="true" className={cn("mt-0.5 h-1.5 w-1.5 rounded-full", isSelected ? "bg-brass-200" : "bg-brass-500")} />}
               </button>
             );
           })}
         </div>
       </Card>
       <Card>
-        <h3 className="mb-3 font-semibold">{formatDate(new Date(`${selected}T00:00:00`))}</h3>
-        {dayEvents.length === 0 ? <p className="text-sm text-slate-500">{t("cal.noEvents")}</p> : (
-          <ul className="divide-y divide-brand-50">
+        <h3 className="ledger-rule mb-3 pb-2 font-bold text-ink-900">{formatDate(new Date(`${selected}T00:00:00`))}</h3>
+        {dayEvents.length === 0 ? <p className="text-sm text-muted">{t("cal.noEvents")}</p> : (
+          <ul className="divide-y divide-line">
             {dayEvents.map((e) => (
               <li key={e.id} className="py-2.5">
-                <p dir="auto" className="text-sm font-medium">{e.title}</p>
-                <p dir="auto" className="text-xs text-slate-500">{timeOf(e.startsAt)}{e.subtitle ? ` · ${e.subtitle}` : ""}</p>
+                <p dir="auto" className="text-sm font-bold text-ink-900">{e.title}</p>
+                <p dir="auto" className="mt-0.5 text-xs text-muted">{timeOf(e.startsAt)}{e.subtitle ? ` · ${e.subtitle}` : ""}</p>
               </li>
             ))}
           </ul>

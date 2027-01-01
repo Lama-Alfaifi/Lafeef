@@ -15,7 +15,7 @@ export function ClubGate({ children }: { children: (club: Club, reloadClub: () =
   const { data, loading, error, reload } = useAsync(() => getClubByPresident(user!.uid), [user?.uid]);
   return (
     <AsyncView loading={loading} error={error} onRetry={reload}>
-      {data ? children(data, reload) : <EmptyState title={t("gate.noClub.title")} description={t("gate.noClub.desc")} />}
+      {data ? children(data, reload) : <EmptyState variant="no-permission" title={t("gate.noClub.title")} description={t("gate.noClub.desc")} />}
     </AsyncView>
   );
 }

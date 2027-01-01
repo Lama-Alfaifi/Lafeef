@@ -1,7 +1,7 @@
 
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
-import { IBM_Plex_Sans_Arabic, Nunito, Plus_Jakarta_Sans } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Markazi_Text } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -13,15 +13,10 @@ import {
   isLocale,
 } from "@/lib/i18n/core";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const nunito = Nunito({
-  subsets: ["latin"],
-  weight: ["700", "800", "900"],
+// Display serif: an Arabic+Latin pair drawn as partners (OFL).
+const markazi = Markazi_Text({
+  subsets: ["arabic", "latin"],
+  weight: ["500", "600", "700"],
   variable: "--font-display",
   display: "swap",
 });
@@ -42,7 +37,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#7c6cf0",
+  themeColor: "#22303f",
 };
 
 export default async function RootLayout({
@@ -57,7 +52,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={dirOf(locale)}
-      className={`${jakarta.variable} ${nunito.variable} ${plexArabic.variable}`}
+      className={`${markazi.variable} ${plexArabic.variable}`}
     >
       <body>
         <I18nProvider initialLocale={locale}>

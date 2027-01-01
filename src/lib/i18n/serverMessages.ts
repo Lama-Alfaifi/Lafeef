@@ -38,6 +38,14 @@ export const SERVER_MESSAGE_KEYS: Record<string, MessageKey> = {
   "Invalid request body": "srv.invalidBody",
   "AI service unavailable, try again later": "srv.aiUnavailable",
   "Internal server error": "srv.internal",
+  "Verify your university email to continue": "srv.emailUnverified",
+  "Use a verified university email to continue": "srv.emailDomain",
+  "University email domains are not configured": "srv.emailConfig",
+  "Too many requests, please try again later": "srv.rateLimited",
+  "Admin role is not synchronized; sign in again": "srv.adminMismatch",
+  "You already answered this assessment": "srv.alreadyAnswered",
+  "This assessment is closed": "srv.assessmentClosed",
+  "This club is not active": "srv.clubNotActive",
 };
 
 export function localizeServerMessage(message: string, locale: Locale): string {

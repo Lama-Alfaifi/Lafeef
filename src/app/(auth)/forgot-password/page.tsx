@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AuthCard } from "@/components/features/AuthCard";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Field, FormError, Input } from "@/components/ui/Field";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -38,10 +39,10 @@ export default function ForgotPasswordPage() {
     <AuthCard
       title={t("forgot.title")}
       subtitle={t("forgot.subtitle")}
-      footer={<Link className="font-medium text-brand-600 hover:underline" href="/login">{t("forgot.back")}</Link>}
+      footer={<Link className="font-bold text-pine-700 underline-offset-4 hover:underline" href="/login">{t("forgot.back")}</Link>}
     >
       {sent ? (
-        <p className="rounded-lg bg-mint-50 px-3 py-3 text-sm text-mint-700">{t("forgot.sent")}</p>
+        <Alert tone="success">{t("forgot.sent")}</Alert>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           <FormError message={error} />

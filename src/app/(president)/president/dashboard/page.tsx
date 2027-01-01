@@ -5,10 +5,17 @@ import { AsyncView } from "@/components/features/AsyncView";
 import { ChartCard } from "@/components/features/ChartCard";
 import { ClubGate } from "@/components/features/ClubGate";
 import { MetricList } from "@/components/features/MetricList";
+import { WeekRhythm } from "@/components/features/SemesterTableScene";
+import { Avatar } from "@/components/ui/Avatar";
+import { CountTicks, EvidenceTicks, ScoreScale } from "@/components/features/VisualIndex";
+import { CalendarIcon, ClipboardIcon, FlagIcon, UsersIcon } from "@/components/ui/Icon";
 import { TrendChart } from "@/components/features/TrendChart";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { Alert } from "@/components/ui/Alert";
 import { StatusBadge } from "@/components/ui/Badge";
-import { Card, StatCard } from "@/components/ui/Card";
+import { buttonClass } from "@/components/ui/Button";
+import { StatCard, StatGrid } from "@/components/ui/Card";
+import { SectionCard } from "@/components/ui/Section";
 import { EmptyState } from "@/components/ui/States";
 import { useAsync } from "@/hooks/useAsync";
 import { engagementScore } from "@/lib/analytics";
@@ -21,6 +28,8 @@ import { listMemberRows } from "@/services/memberships";
 import type { Club } from "@/types";
 import { formatDate, formatPercent, formatScore } from "@/utils/format";
 import { sortMembers } from "@/utils/members";
+import { analyticsFreshness } from "@/utils/dates";
+import { CHART_COLORS } from "@/utils/accent";
 
 const QUICK_LINKS: { href: string; key: MessageKey }[] = [
   { href: "/president/requests", key: "nav.membershipRequests" },
@@ -55,88 +64,106 @@ function Dashboard({ club }: { club: Club }) {
         const score = latest ? engagementScore(latest.responseRate, latest.overallSatisfaction) : null;
         const openRecs = recs.filter((r) => r.status === "not_started" || r.status === "in_progress");
         return (
-          <div className="space-y-6">
+          <div className="space-y-10">
             {pending > 0 && (
-              <Card className="flex flex-wrap items-center justify-between gap-3 border-brand-200 bg-brand-50">
-                <span className="text-sm text-brand-900">{pluralize(locale, pending, PLURALS.studentsWaiting)}</span>
-                <Link href="/president/requests" className="text-sm font-medium text-brand-700 underline">{t("dash.reviewRequests")}</Link>
-              </Card>
+              <Alert tone="warning" title={pluralize(locale, pending, PLURALS.studentsWaiting)}
+                action={<Link href="/president/requests" className={buttonClass("secondary", "sm")}>{t("dash.reviewRequests")}</Link>} />
             )}
 
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <StatCard label={t("nav.members")} value={approved.length} />
-              <StatCard label={t("dash.stat.newRequests")} value={pending} />
-              <StatCard label={t("dash.stat.upcomingEvents")} value={events.filter((e) => e.startsAt >= now).length} />
-              <StatCard label={t("dash.stat.openRecs")} value={openRecs.length} />
-              <StatCard label={t("dash.stat.participation")} value={formatPercent(latest?.responseRate)} hint={latest ? t("dash.hint.members", { a: latest.responseCount, b: latest.eligibleMembers }) : t("dash.hint.noData")} />
-              <StatCard label={t("dash.stat.satisfaction")} value={formatScore(latest?.overallSatisfaction)} hint={delta === null ? undefined : t("dash.hint.delta", { delta: `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}` })} />
-              <StatCard label={t("dash.stat.engagement")} value={score === null ? "—" : `${score}/100`} hint={t("dash.hint.engagement")} />
-              <StatCard label={t("dash.stat.respondedLast")} value={latest?.responseCount ?? "—"} />
-            </div>
+            {/* Decision first: what needs the president, then the week's evidence. */}
+            <section className="grid gap-x-10 gap-y-8 border-y-2 border-ink-900 py-6 lg:grid-cols-[1fr_1.2fr]">
+              <div>
+                <p className="text-sm text-muted">{t("dash.stat.satisfaction")}{latest ? <> · <span dir="ltr" className="tabular-nums">{latest.weekId}</span></> : null}</p>
+                <p className="mt-1 font-display text-6xl font-semibold leading-none tabular-nums text-ink-900"><bdi>{formatScore(latest?.overallSatisfaction)}</bdi></p>
+                <ScoreScale value={latest?.overallSatisfaction} label={`${t("dash.stat.satisfaction")} ${formatScore(latest?.overallSatisfaction)}`} className="mt-3" />
+                <div className="mt-4" role="img" aria-label={`${t("dash.stat.participation")} ${formatPercent(latest?.responseRate)}`}>
+                  <div className="flex items-baseline justify-between gap-3 text-sm"><span className="text-muted">{t("dash.stat.participation")}</span><span dir="ltr" className="font-semibold tabular-nums text-ink-900">{formatPercent(latest?.responseRate)}</span></div>
+                  <EvidenceTicks ratio={latest?.responseRate} label={`${t("dash.stat.participation")} ${formatPercent(latest?.responseRate)}`} className="mt-2" />
+                  {latest && <p dir="auto" className="mt-1.5 text-xs text-muted [unicode-bidi:plaintext]">{t("dash.hint.members", { a: latest.responseCount, b: latest.eligibleMembers })}{analyticsFreshness(latest.weekId).stale ? ` · ${t("analytics.staleWeek", { week: latest.weekId })}` : ""}</p>}
+                </div>
+                <div className="mt-4"><WeekRhythm active={upcoming.map((e) => new Date(e.startsAt).getDay())} label={t("dash.stat.upcomingEvents")} /></div>
+              </div>
+              <ul className="divide-y divide-line self-center">
+                {[
+                  { href: "/president/requests", label: t("dash.stat.newRequests"), value: pending, Icon: UsersIcon },
+                  { href: "/president/recommendations", label: t("dash.stat.openRecs"), value: openRecs.length, Icon: FlagIcon },
+                  { href: "/president/events", label: t("dash.stat.upcomingEvents"), value: events.filter((e) => e.startsAt >= now).length, Icon: CalendarIcon },
+                  { href: "/president/members", label: t("nav.members"), value: approved.length, Icon: ClipboardIcon },
+                ].map((r) => (
+                  <li key={r.href}>
+                    <Link href={r.href} className="flex min-h-11 items-center justify-between gap-4 py-2 text-[15px] font-medium text-ink-900 underline-offset-4 hover:underline">
+                      <span className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-line bg-surface text-pine-800"><r.Icon className="h-[18px] w-[18px]" /></span><span className="min-w-0">{r.label}<span className="mt-1 block"><CountTicks value={r.value} label={`${r.label} ${r.value}`} /></span></span></span>
+                      <span className="font-display text-3xl font-semibold leading-none tabular-nums">{r.value}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <StatGrid>
+              <StatCard label={t("dash.stat.engagement")} value={score === null ? "—" : `${score}/100`} hint={latest ? `${t("dash.hint.engagement")} · ${latest.weekId}` : t("dash.hint.engagement")} />
+              <StatCard label={t("dash.stat.respondedLast")} value={latest?.responseCount ?? "—"} hint={latest?.weekId} />
+              <StatCard label={t("dash.stat.satisfaction")} value={formatScore(latest?.overallSatisfaction)} hint={latest ? `${delta === null ? "" : `${t("dash.hint.delta", { delta: `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}` })}${prev ? ` · ${t("ins.vsWeek", { week: prev.weekId })}` : ""} · `}${latest.weekId}` : undefined} />
+              <StatCard label={t("dash.stat.participation")} value={formatPercent(latest?.responseRate)} hint={latest?.weekId} />
+            </StatGrid>
 
             {analytics.length === 0 ? (
-              <EmptyState title={t("dash.noPerf.title")} description={t("dash.noPerf.desc")} action={<Link href="/president/assessments" className="text-sm font-medium text-brand-600 hover:underline">{t("dash.noPerf.action")}</Link>} />
+              <EmptyState title={t("dash.noPerf.title")} description={t("dash.noPerf.desc")} action={<Link href="/president/assessments" className={buttonClass("primary", "sm")}>{t("dash.noPerf.action")}</Link>} />
             ) : (
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-x-10 gap-y-10 lg:grid-cols-2">
                 <ChartCard title={t("dash.chart.satisfaction")} empty={ready.length === 0} emptyText={t("dash.chart.notEnough")}>
                   <TrendChart rows={ready.map((a) => ({ week: a.weekId, satisfaction: a.overallSatisfaction }))} series={[{ key: "satisfaction", label: t("dash.series.satisfaction") }]} />
                 </ChartCard>
                 <ChartCard title={t("dash.chart.participation")} description={t("dash.chart.participationDesc")}>
-                  <TrendChart rows={analytics.map((a) => ({ week: a.weekId, participation: Math.round(a.responseRate * 100) }))} series={[{ key: "participation", label: t("dash.series.participation"), color: "#059669" }]} max={100} />
+                  <TrendChart rows={analytics.map((a) => ({ week: a.weekId, participation: Math.round(a.responseRate * 100) }))} series={[{ key: "participation", label: t("dash.series.participation"), color: CHART_COLORS[1] }]} max={100} />
                 </ChartCard>
-                <Card>
-                  <h2 className="mb-1 font-semibold">{t("dash.latest")} {latest && <span className="text-sm font-normal text-slate-400">· {latest.weekId}</span>}</h2>
-                  {latest ? <MetricList analytics={latest} /> : <p className="text-sm text-slate-500">{t("dash.notEnoughShow")}</p>}
-                </Card>
-                <Card>
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 className="font-semibold">{t("dash.stat.openRecs")}</h2>
-                    <Link href="/president/recommendations" className="text-sm font-medium text-brand-600 hover:underline">{t("dash.viewAll")}</Link>
-                  </div>
-                  {openRecs.length === 0 ? <p className="text-sm text-slate-500">{t("dash.noOpenRecs")}</p> : (
-                    <ul className="divide-y divide-brand-50">
+                <SectionCard title={t("dash.latest")} description={latest?.weekId}>
+                  {latest ? <MetricList analytics={latest} /> : (
+                    <EmptyState variant="below-threshold" title={t("dash.notEnoughShow")} description={t("privacy.below.desc")} />
+                  )}
+                </SectionCard>
+                <SectionCard title={t("dash.stat.openRecs")}
+                  actions={<Link href="/president/recommendations" className={buttonClass("ghost", "sm")}>{t("dash.viewAll")}</Link>}>
+                  {openRecs.length === 0 ? <EmptyState title={t("dash.noOpenRecs")} /> : (
+                    <ul className="divide-y divide-line">
                       {openRecs.slice(0, 3).map((r) => (
                         <li key={r.id} className="flex items-start justify-between gap-3 py-2.5">
-                          <p dir="auto" className="line-clamp-2 text-sm text-ink-700">{r.recommendation}</p>
+                          <p dir="auto" className="line-clamp-2 text-sm text-ink-800">{r.recommendation}</p>
                           <StatusBadge status={r.status} />
                         </li>
                       ))}
                     </ul>
                   )}
-                </Card>
+                </SectionCard>
               </div>
             )}
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Card>
-                <h2 className="mb-3 font-semibold">{t("dash.stat.upcomingEvents")}</h2>
+            <div className="grid gap-x-10 gap-y-10 lg:grid-cols-2">
+              <SectionCard title={t("dash.stat.upcomingEvents")}>
                 {upcoming.length === 0 ? (
-                  <p className="text-sm text-slate-500">{t("dash.noUpcoming")} <Link href="/president/events" className="text-brand-600 hover:underline">{t("dash.planOne")}</Link></p>
+                  <EmptyState title={t("dash.noUpcoming")}
+                    action={<Link href="/president/events" className={buttonClass("secondary", "sm")}>{t("dash.planOne")}</Link>} />
                 ) : (
-                  <ul className="divide-y divide-brand-50">
+                  <ul className="divide-y divide-line">
                     {upcoming.map((e) => (
-                      <li key={e.id} className="py-2.5"><p dir="auto" className="text-sm font-medium">{e.title}</p><p dir="auto" className="text-xs text-slate-500">{formatDate(e.startsAt)}{e.location ? ` · ${e.location}` : ""}</p></li>
+                      <li key={e.id} className="flex gap-3 py-2.5"><span aria-hidden="true" className="w-9 shrink-0 border-s-2 border-brass-700 ps-2 font-display text-2xl font-semibold leading-none tabular-nums text-ink-900">{new Date(e.startsAt).getDate()}</span><span className="min-w-0"><p dir="auto" className="break-words text-sm font-medium text-ink-900">{e.title}</p><p dir="auto" className="mt-0.5 break-words text-xs text-muted">{formatDate(e.startsAt)}{e.location ? ` · ${e.location}` : ""}</p></span></li>
                     ))}
                   </ul>
                 )}
-              </Card>
-              <Card>
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="font-semibold">{t("dash.newest")}</h2>
-                  <Link href="/president/members" className="text-sm font-medium text-brand-600 hover:underline">{t("dash.allMembers")}</Link>
-                </div>
-                {recent.length === 0 ? <p className="text-sm text-slate-500">{t("dash.noMembers")}</p> : (
-                  <ul className="divide-y divide-brand-50">
+              </SectionCard>
+              <SectionCard title={t("dash.newest")}
+                actions={<Link href="/president/members" className={buttonClass("ghost", "sm")}>{t("dash.allMembers")}</Link>}>
+                {recent.length === 0 ? <EmptyState title={t("dash.noMembers")} /> : (
+                  <ul className="divide-y divide-line">
                     {recent.map((m) => (
-                      <li key={m.userId} className="flex items-center justify-between py-2.5"><span dir="auto" className="text-sm font-medium">{m.name}</span><span className="text-xs text-slate-500">{m.approvedAt ? formatDate(m.approvedAt) : ""}</span></li>
+                      <li key={m.userId} className="flex items-center justify-between gap-3 py-2.5"><span className="flex min-w-0 items-center gap-2.5"><Avatar name={m.name} size="sm" /><span dir="auto" className="min-w-0 break-words text-sm font-medium text-ink-900">{m.name}</span></span><span className="shrink-0 text-xs text-muted">{m.approvedAt ? formatDate(m.approvedAt) : ""}</span></li>
                     ))}
                   </ul>
                 )}
-              </Card>
+              </SectionCard>
             </div>
 
             <nav aria-label={t("dash.quick")} className="flex flex-wrap gap-2">
-              {QUICK_LINKS.map((l) => <Link key={l.href} href={l.href} className="rounded-lg px-3 py-2 text-sm font-medium text-ink-700 ring-1 ring-brand-200 hover:bg-brand-50">{t(l.key)}</Link>)}
+              {QUICK_LINKS.map((l) => <Link key={l.href} href={l.href} className={buttonClass("secondary", "md")}>{t(l.key)}</Link>)}
             </nav>
           </div>
         );

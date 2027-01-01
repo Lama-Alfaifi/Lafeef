@@ -15,4 +15,7 @@ export interface EventAttendance {
   userId: string;
   checkedInAt: Millis;
   checkedInBy: string;
+  /** Snapshot of event hours at check-in; later event edits must not rewrite earned hours. */
+  hoursAwarded?: number;
+  hoursSource?: "checkin_snapshot" | "legacy_event_snapshot";
 }

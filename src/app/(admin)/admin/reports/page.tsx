@@ -2,7 +2,9 @@
 
 import { AsyncView } from "@/components/features/AsyncView";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Card, StatCard } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { StatCard, StatGrid } from "@/components/ui/Card";
+import { SectionHeading } from "@/components/ui/Section";
 import { DataTable } from "@/components/ui/DataTable";
 import { useAsync } from "@/hooks/useAsync";
 import { latestPerClub } from "@/lib/analytics/university";
@@ -10,7 +12,9 @@ import { useI18n } from "@/lib/i18n/I18nProvider";
 import { listClubs } from "@/services/clubs";
 import { listAllAnalytics, listAllInsights, listAllRecommendations } from "@/services/insights";
 import { formatPercent, formatScore } from "@/utils/format";
+import { analyticsFreshness } from "@/utils/dates";
 import { ExportUniversityButton } from "@/components/features/ExportUniversityButton";
+import { ClubIdentityMark, CountTicks, DocumentMark, EvidenceTicks, ScoreScale } from "@/components/features/VisualIndex";
 
 export default function AdminReportsPage() {
   const { t } = useI18n();
@@ -39,28 +43,29 @@ export default function AdminReportsPage() {
           const actioned = recs.filter((r) => r.status !== "not_started").length;
           return (
             <div className="space-y-6">
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-y-2 border-ink-900 py-4">
+                <DocumentMark />
                 <ExportUniversityButton clubs={clubs} analytics={analytics} insights={insights} recs={recs} />
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <StatCard label={t("ar.stat.issued")} value={recs.length} />
-                <StatCard label={t("ar.stat.acted")} value={recs.length ? formatPercent(actioned / recs.length) : "—"} />
-                <StatCard label={t("ar.stat.completed")} value={recs.length ? formatPercent(done / recs.length) : "—"} />
-              </div>
+              <StatGrid>
+                <StatCard label={t("ar.stat.issued")} value={recs.length} visual={<CountTicks value={recs.length} label={`${t("ar.stat.issued")} ${recs.length}`} />} />
+                <StatCard label={t("ar.stat.acted")} value={recs.length ? formatPercent(actioned / recs.length) : "—"} visual={<EvidenceTicks ratio={recs.length ? actioned / recs.length : null} label={t("ar.stat.acted")} />} />
+                <StatCard label={t("ar.stat.completed")} value={recs.length ? formatPercent(done / recs.length) : "—"} visual={<EvidenceTicks ratio={recs.length ? done / recs.length : null} label={t("ar.stat.completed")} />} />
+              </StatGrid>
               <section>
-                <h2 className="mb-2 font-semibold">{t("ar.common")}</h2>
-                <DataTable rows={common} rowKey={(r) => r.key} emptyTitle={t("ar.common.empty")} columns={[{ header: t("ar.col.area"), cell: (r) => <span dir="auto">{r.name}</span> }, { header: t("ar.col.affected"), cell: (r) => r.clubs }]} />
+                <SectionHeading title={t("ar.common")} />
+                <DataTable rows={common} rowKey={(r) => r.key} caption={t("ar.common")} emptyTitle={t("ar.common.empty")} columns={[{ header: t("ar.col.area"), cell: (r) => <span dir="auto" className="break-words">{r.name}</span> }, { header: t("ar.col.affected"), cell: (r) => <span className="flex items-center gap-2"><span className="tabular-nums">{r.clubs}</span><CountTicks value={r.clubs} label={`${r.name} ${r.clubs}`} /></span> }]} />
               </section>
               <section>
-                <h2 className="mb-2 font-semibold">{t("ar.ranked")}</h2>
-                <Card className="p-0">
-                  <DataTable rows={ranked} rowKey={(r) => r.c.id} emptyTitle={t("ar.ranked.empty")} columns={[
-                    { header: t("ar.col.club"), cell: (r) => <span dir="auto">{r.c.name}</span> },
-                    { header: t("ar.col.satisfaction"), cell: (r) => formatScore(r.a.overallSatisfaction) },
-                    { header: t("ar.col.participation"), cell: (r) => formatPercent(r.a.responseRate) },
-                    { header: t("ar.col.week"), cell: (r) => r.a.weekId },
-                  ]} />
-                </Card>
+                <SectionHeading title={t("ar.ranked")} />
+                <DataTable rows={ranked} rowKey={(r) => r.c.id} caption={t("ar.ranked")} emptyTitle={t("ar.ranked.empty")} columns={[
+                  { header: t("ar.col.club"), cell: (r) => <span className="flex items-center gap-2.5"><ClubIdentityMark name={r.c.name} logoUrl={r.c.logoUrl} size="sm" /><span dir="auto" className="break-words font-medium">{r.c.name}</span></span> },
+                  { header: t("ar.col.satisfaction"), cell: (r) => <span className="flex flex-wrap items-center gap-3"><span className="tabular-nums">{formatScore(r.a.overallSatisfaction)}</span><ScoreScale value={r.a.overallSatisfaction} label={`${r.c.name} ${formatScore(r.a.overallSatisfaction)}`} className="w-28" /></span> },
+                  { header: t("ar.col.participation"), cell: (r) => <span className="flex flex-wrap items-center gap-3"><span className="tabular-nums">{formatPercent(r.a.responseRate)}</span><EvidenceTicks ratio={r.a.responseRate} label={`${r.c.name} ${formatPercent(r.a.responseRate)}`} /></span> },
+                  { header: t("ar.col.week"), cell: (r) => analyticsFreshness(r.a.weekId).stale
+                    ? <Badge tone="yellow">{t("analytics.staleWeek", { week: r.a.weekId })}</Badge>
+                    : <span dir="ltr" className="tabular-nums">{r.a.weekId}</span> },
+                ]} />
               </section>
             </div>
           );

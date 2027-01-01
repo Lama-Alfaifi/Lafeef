@@ -13,8 +13,8 @@ export function ConfirmDialog({
   const { t } = useI18n();
   return (
     <Modal open={open} onClose={onCancel} title={title}>
-      <p dir="auto" className="text-sm text-ink-700">{message}</p>
-      <div className="mt-6 flex justify-end gap-2">
+      <p dir="auto" className="text-sm leading-relaxed text-muted">{message}</p>
+      <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-line pt-4">
         <Button variant="secondary" onClick={onCancel} disabled={loading}>{t("common.cancel")}</Button>
         <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} loading={loading}>{confirmLabel ?? t("ui.confirm")}</Button>
       </div>

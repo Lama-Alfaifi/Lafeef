@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { SectionCard } from "@/components/ui/Section";
 import { Field, FormError, Select } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { parseAiLanguage, type AiLanguage } from "@/lib/ai/language";
@@ -33,10 +33,8 @@ export function ClubLanguageCard({ club, onSaved }: { club: Club; onSaved: () =>
   }
 
   return (
-    <Card className="mb-6">
-      <h2 className="text-lg font-bold">{t("lang.title")}</h2>
-      <p className="mt-1 text-sm text-ink-700">{t("lang.desc")}</p>
-      <div className="mt-4 space-y-3">
+    <SectionCard title={t("lang.title")} description={t("lang.desc")}>
+      <div className="space-y-3">
         <FormError message={error} />
         <Field label={t("common.language")}>
           <Select value={language} onChange={(e) => setLanguage(e.target.value as AiLanguage)}>
@@ -48,6 +46,6 @@ export function ClubLanguageCard({ club, onSaved }: { club: Club; onSaved: () =>
           <Button onClick={save} loading={busy} disabled={language === parseAiLanguage(club.language)}>{t("common.save")}</Button>
         </div>
       </div>
-    </Card>
+    </SectionCard>
   );
 }

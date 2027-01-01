@@ -31,7 +31,7 @@ export function Tabs({ id, label, items, value, onChange }: { id: string; label:
   }
 
   return (
-    <div ref={listRef} role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex gap-1.5 overflow-x-auto rounded-full bg-white/80 p-1.5 shadow-card">
+    <div ref={listRef} role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">
       {items.map((t) => {
         const active = t.value === value;
         return (
@@ -45,13 +45,13 @@ export function Tabs({ id, label, items, value, onChange }: { id: string; label:
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(t.value)}
             className={cn(
-              "shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition duration-200",
-              active ? "bg-brand-500 text-white shadow-glow" : "text-ink-700 hover:bg-brand-50",
+              "relative min-h-11 shrink-0 whitespace-nowrap px-4 py-2.5 text-[15px] transition duration-fast",
+              active ? "font-semibold text-ink-900 shadow-[inset_0_-2px_0_0_rgb(var(--brass-700))]" : "text-muted hover:text-ink-900",
             )}
           >
             {t.label}
             {t.count !== undefined && (
-              <span className={cn("ms-2 rounded-full px-2 py-0.5 text-xs", active ? "bg-white/25 text-white" : "bg-sun-100 text-sun-700")}>{t.count}</span>
+              <span className={cn("ms-2 text-xs tabular-nums", active ? "font-semibold text-brass-700" : "text-muted")}>{t.count}</span>
             )}
           </button>
         );

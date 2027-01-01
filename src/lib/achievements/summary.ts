@@ -1,7 +1,7 @@
 import type { BadgeStats } from "./badges";
 import { roundHours, sumAttendedHours, validHours } from "./hours";
 
-export interface AttendanceRecordLike { eventId: string; clubId: string }
+export interface AttendanceRecordLike { eventId: string; clubId: string; hoursAwarded?: number }
 export interface EventHoursLike { id: string; hours?: number }
 export interface ClubTotal { clubId: string; events: number; hours: number }
 
@@ -15,7 +15,7 @@ export function perClubTotals(attendance: readonly AttendanceRecordLike[], event
     seen.add(a.eventId);
     const row = totals.get(a.clubId) ?? { clubId: a.clubId, events: 0, hours: 0 };
     row.events += 1;
-    row.hours += hoursById.get(a.eventId) ?? 0;
+    row.hours += typeof a.hoursAwarded === "number" && Number.isFinite(a.hoursAwarded) && a.hoursAwarded >= 0 ? a.hoursAwarded : hoursById.get(a.eventId) ?? 0;
     totals.set(a.clubId, row);
   }
   return [...totals.values()]
@@ -38,7 +38,7 @@ export function summarizeAchievements(input: AchievementInput): { stats: BadgeSt
       eventsAttended: new Set(ids).size,
       clubsJoined: input.memberships.filter((m) => m.status === "approved").length,
       assessmentsSubmitted: input.responses.length,
-      hours: sumAttendedHours(ids, input.events),
+      hours: sumAttendedHours(input.attendance, input.events),
     },
   };
 }

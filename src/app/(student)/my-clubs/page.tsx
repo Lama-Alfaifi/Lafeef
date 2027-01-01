@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AsyncView } from "@/components/features/AsyncView";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatusBadge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataTable } from "@/components/ui/DataTable";
 import { Tabs } from "@/components/ui/Tabs";
@@ -36,7 +36,7 @@ export default function MyClubsPage() {
     if (!target) return;
     setBusy(true);
     try {
-      await withdraw(target.clubId, uid);
+      await withdraw(target.clubId);
       toast(t("mc.updated"), "success");
       setTarget(null);
       reload();
@@ -49,7 +49,7 @@ export default function MyClubsPage() {
 
   return (
     <>
-      <PageHeader title={t("mc.title")} description={t("mc.desc")} actions={<Link href="/clubs" className="text-sm font-medium text-brand-600 hover:underline">{t("mc.exploreMore")}</Link>} />
+      <PageHeader title={t("mc.title")} description={t("mc.desc")} actions={<Link href="/clubs" className={buttonClass("secondary", "sm")}>{t("mc.exploreMore")}</Link>} />
       <AsyncView loading={loading} error={error} onRetry={reload}>
         {(() => {
           const all = data?.memberships ?? [];
@@ -66,12 +66,13 @@ export default function MyClubsPage() {
                 ]} />
               </div>
               <DataTable
+                caption={t("mc.title")}
                 rows={rows}
                 rowKey={(m) => m.id}
                 emptyTitle={t("mc.empty.title")}
                 emptyDescription={t("mc.empty.desc")}
                 columns={[
-                  { header: t("col.club"), cell: (m) => <Link dir="auto" className="font-medium text-brand-700 hover:underline" href={`/clubs/${m.clubId}`}>{data?.names.get(m.clubId) ?? t("club.unknown")}</Link> },
+                  { header: t("col.club"), cell: (m) => <Link dir="auto" className="font-bold text-pine-700 underline-offset-4 hover:underline" href={`/clubs/${m.clubId}`}>{data?.names.get(m.clubId) ?? t("club.unknown")}</Link> },
                   { header: t("col.status"), cell: (m) => <StatusBadge status={m.status} /> },
                   { header: t("col.requested"), cell: (m) => formatDate(m.requestedAt) },
                   { header: "", cell: (m) => (m.status === "pending" || m.status === "approved") && (

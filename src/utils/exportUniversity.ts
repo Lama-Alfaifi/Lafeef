@@ -1,6 +1,10 @@
 import type { MessageKey } from "@/lib/i18n/core";
 import { formatDate, formatPercent, formatScore } from "@/utils/format";
-import { safeSheetName, type AnalyticsLike, type ReportSheet, type Translate } from "@/utils/exportReport";
+import {
+  choiceRows, safeSheetName, sanitizeLike,
+  type AnalyticsLike, type ReportSheet, type Translate,
+} from "@/utils/exportReport";
+import { analyticsFreshness } from "@/utils/dates";
 
 export interface UniAnalyticsLike extends AnalyticsLike { clubId: string }
 export interface UniInsightLike { kind: string; title: string; clubId: string; supportingMetrics: { metricKey: string }[] }
@@ -36,7 +40,10 @@ export function commonAreas(analytics: readonly UniAnalyticsLike[], insights: re
 
 /** University-level export for administrators: aggregates only, scores hidden for clubs below the privacy minimum. */
 export function buildUniversityReport(input: UniversityReportInput, t: Translate): ReportSheet[] {
-  const { clubs, analytics, latest, weeks, insights, recs } = input;
+  const { clubs, weeks, insights, recs } = input;
+  const sanitize = sanitizeLike;
+  const analytics = input.analytics.map(sanitize);
+  const latest = new Map([...input.latest].map(([k, v]) => [k, sanitize(v)]));
   const actioned = recs.filter((r) => r.status !== "not_started").length;
   const done = recs.filter((r) => r.status === "completed").length;
   const pct = (n: number) => (recs.length ? formatPercent(n / recs.length) : "—");
@@ -48,7 +55,10 @@ export function buildUniversityReport(input: UniversityReportInput, t: Translate
       rows: [
         [t("xl.s.generated"), formatDate(input.now ?? Date.now())],
         [t("adb.stat.clubs"), clubs.length],
-        [t("xl.s.latestWeek"), weeks.at(-1)?.weekId ?? "—"],
+        [t("xl.s.computedWeek"), weeks.at(-1)?.weekId ?? "—"],
+        ...(weeks.at(-1) && analyticsFreshness(weeks.at(-1)!.weekId, new Date(input.now ?? Date.now())).stale
+          ? [[t("xl.s.stale"), weeks.at(-1)!.weekId] as (string | number | null)[]]
+          : []),
         ["" + t("ar.stat.issued"), recs.length],
         [t("ar.stat.acted"), pct(actioned)],
         [t("ar.stat.completed"), pct(done)],
@@ -70,7 +80,7 @@ export function buildUniversityReport(input: UniversityReportInput, t: Translate
           c.name,
           CLUB_STATUS_KEY[c.status] ? t(CLUB_STATUS_KEY[c.status]!) : c.status,
           a?.weekId ?? null,
-          a ? a.responseRate : null,
+          a && !a.belowThreshold ? a.responseRate : null,
           a ? (a.belowThreshold ? t("xl.hidden") : (a.overallSatisfaction ?? null)) : null,
         ];
       }),
@@ -90,6 +100,19 @@ export function buildUniversityReport(input: UniversityReportInput, t: Translate
       name: safeSheetName(t("xl.sheet.areas")),
       columns: [{ header: t("ar.col.area"), width: 48, wrap: true }, { header: t("ar.col.affected"), width: 18 }],
       rows: commonAreas(analytics, insights).map((a) => [a.name, a.clubs]),
+    },
+    {
+      name: safeSheetName(t("xl.sheet.choices")),
+      columns: [
+        { header: t("ar.col.club"), width: 34, wrap: true },
+        { header: t("an.col.week"), width: 14 },
+        { header: t("xl.c.question"), width: 40, wrap: true },
+        { header: t("xl.c.option"), width: 36, wrap: true },
+        { header: t("xl.c.count"), width: 12 },
+        { header: t("xl.c.percent"), width: 12, format: "percent" },
+      ],
+      rows: clubs.flatMap((c) =>
+        choiceRows(analytics.filter((a) => a.clubId === c.id && !a.belowThreshold), t, c.name)),
     },
   ];
 }

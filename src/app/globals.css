@@ -2,50 +2,96 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Design tokens (RGB triplets so Tailwind alpha modifiers work).
+ * Palette: slate, chalk and brick — campus materials, flat colour only.
+ * Token names are stable API; values carry the current identity.
+ * `pine` is the slate action scale, `brass` the brick accent scale.
+ * Text pairs are AA-checked in tests/designSystem.test.ts.
+ */
+:root {
+  --canvas: 245 245 241; --surface: 255 255 255; --raised: 255 255 255;
+  --line: 214 217 212; --muted: 82 90 99; --faint: 236 238 234;
+  --ink-800: 44 50 58; --ink-900: 31 35 40;
+  --pine-50: 238 241 244; --pine-100: 227 232 237; --pine-200: 201 211 220;
+  --pine-300: 164 182 197; --pine-400: 116 141 163; --pine-500: 82 108 132;
+  --pine-600: 61 80 102; --pine-700: 47 62 80; --pine-800: 38 51 66; --pine-900: 34 48 63;
+  --brass-50: 250 240 236; --brass-100: 243 226 220; --brass-200: 230 196 186;
+  --brass-300: 212 156 140; --brass-400: 190 110 92; --brass-500: 165 79 61;
+  --brass-600: 150 63 46; --brass-700: 138 53 39; --brass-800: 111 42 31; --brass-900: 84 32 24;
+  --clay-50: 252 240 238; --clay-100: 249 227 224; --clay-200: 240 196 190;
+  --clay-300: 226 156 146; --clay-400: 205 104 92; --clay-500: 186 62 48;
+  --clay-600: 175 42 32; --clay-700: 166 28 20; --clay-800: 138 24 17; --clay-900: 104 19 13;
+  --mint-50: 240 245 240; --mint-100: 225 235 224; --mint-200: 196 218 195;
+  --mint-300: 154 190 152; --mint-400: 107 156 108; --mint-500: 74 128 78;
+  --mint-600: 60 108 65; --mint-700: 51 94 59; --mint-800: 42 78 49; --mint-900: 32 60 38;
+  --sky-50: 238 241 244; --sky-100: 227 232 237; --sky-200: 201 211 220;
+  --sky-300: 164 182 197; --sky-400: 116 141 163; --sky-500: 82 108 132;
+  --sky-600: 61 80 102; --sky-700: 47 62 80; --sky-800: 38 51 66; --sky-900: 34 48 63;
+  --blush-50: 246 240 243; --blush-100: 238 226 233; --blush-200: 222 196 212;
+  --blush-300: 198 156 184; --blush-400: 168 112 150; --blush-500: 140 82 120;
+  --blush-600: 122 68 104; --blush-700: 104 56 88; --blush-800: 84 45 72; --blush-900: 64 34 55;
+  --peach-50: 251 245 232; --peach-100: 247 234 208; --peach-200: 238 214 168;
+  --peach-300: 226 188 118; --peach-400: 205 156 74; --peach-500: 178 126 42;
+  --peach-600: 152 102 24; --peach-700: 122 77 0; --peach-800: 98 61 0; --peach-900: 74 46 0;
+  --focus: 138 53 39;
+}
+[data-theme="dark"] {
+  --canvas: 22 26 30; --surface: 30 36 42; --raised: 36 43 50;
+  --line: 58 66 74; --muted: 185 192 199; --faint: 40 47 54;
+  --ink-800: 222 227 231; --ink-900: 238 240 236;
+  --pine-50: 34 44 54; --pine-100: 42 54 66; --pine-700: 185 201 216;
+  --brass-100: 74 40 32; --brass-700: 232 180 166;
+  --clay-100: 80 34 30; --clay-700: 244 190 182;
+  --mint-100: 34 58 40; --mint-700: 172 216 176;
+  --sky-100: 42 54 66; --sky-700: 185 201 216;
+  --blush-100: 66 44 60; --blush-700: 226 190 214;
+  --peach-100: 72 56 24; --peach-700: 240 214 160;
+  --focus: 232 180 166;
+}
+
 @layer base {
-  html {
-    @apply scroll-smooth;
-    -webkit-text-size-adjust: 100%;
-  }
-  /* Cream canvas with soft lavender / peach / mint washes, as in the reference screens. */
+  html { @apply scroll-smooth; -webkit-text-size-adjust: 100%; }
   body {
-    @apply bg-cream-100 font-sans text-ink-900 antialiased;
-    background-image:
-      radial-gradient(48rem 30rem at 0% -5%, #ebe7ff 0%, transparent 60%),
-      radial-gradient(40rem 28rem at 100% 0%, #ffe9df 0%, transparent 60%),
-      radial-gradient(44rem 30rem at 55% 105%, #dcf4ef 0%, transparent 62%);
-    background-attachment: fixed;
+    @apply bg-canvas font-sans text-ink-900 antialiased;
+    line-height: 1.65;
+    overflow-x: clip;
   }
-  h1, h2, h3 { @apply tracking-tight; }
-  ::selection {
-    @apply bg-brand-200 text-brand-900;
-  }
-  /* One consistent, always-visible keyboard focus indicator for interactive elements. */
-  :where(a, button, summary, [role="tab"], [role="menuitem"], [tabindex]):focus-visible {
-    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-cream-100;
+  /* Arabic sets taller and never takes letter-spacing (it breaks joins). */
+  :lang(ar) body, body:lang(ar) { line-height: 1.85; }
+  h1, h2, h3 { @apply font-display; text-wrap: balance; letter-spacing: 0; }
+  :lang(ar) h1, :lang(ar) h2, :lang(ar) h3 { line-height: 1.45; }
+  p { text-wrap: pretty; }
+  ::selection { background: rgb(var(--brass-100)); color: rgb(var(--ink-900)); }
+  /* One visible keyboard focus indicator everywhere. */
+  :where(a, button, summary, input, select, textarea, [role="tab"], [role="menuitem"], [role="radio"], [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
   }
+  @media print {
+    body { background: #fff !important; }
+  }
 }
 
 @layer components {
+  /* Fixed and translated off-canvas until focus: an absolutely positioned
+     sr-only link expands the page width in RTL and clips the shell. */
   .skip-link {
-    @apply sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-700 focus:shadow-pop;
+    position: fixed; top: 0.75rem; inset-inline-start: 0.75rem; z-index: 100;
+    transform: translateY(-300%); opacity: 0; pointer-events: none;
+    @apply rounded-control bg-surface px-4 py-2 text-sm font-semibold text-pine-700 shadow-pop ring-1 ring-line;
   }
-  /* Cards that answer the pointer: a small rise and a deeper shadow. */
-  .lift {
-    @apply transition duration-200 hover:-translate-y-1 hover:shadow-pop;
-  }
-  /* Hand-cut sticker look used for floating chips on the landing page. */
-  .sticker {
-    @apply rounded-2xl border-2 border-white shadow-pop;
-  }
+  .skip-link:focus-visible { transform: none; opacity: 1; pointer-events: auto; }
+  /* Quiet context line above a title. Plain case, no tracking. */
+  .eyebrow { @apply text-sm font-medium text-muted; }
+  /* Single hairline that closes a heading block. */
+  .ledger-rule { border-bottom: 1px solid rgb(var(--line)); }
 }
