@@ -2,6 +2,7 @@ import { z } from "zod";
 import { adminDb } from "@/lib/firebase/admin";
 import { requireUser } from "@/lib/server/auth";
 import { handle } from "@/lib/server/http";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { createClubWithNomination } from "@/lib/server/domain/presidency";
 import { isSafeUrl } from "@/utils/links";
 import { idSchema } from "@/lib/ids";
@@ -32,6 +33,7 @@ const defined = (o: Record<string, unknown>) => Object.fromEntries(Object.entrie
 /** Creates the club and optional nomination atomically. */
 export const POST = handle(async (req) => {
   const admin = await requireUser(req, ["admin"]);
+  enforceRateLimit(req, { policy: "adminWrite", route: "/api/admin/clubs", userId: admin.uid });
   const { club, presidentId } = body.parse(await req.json());
   return createClubWithNomination(adminDb(), {
     admin,

@@ -14,13 +14,13 @@ export function PasswordInput({ label, className, ...rest }: Props) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <Input {...rest} aria-label={label} type={show ? "text" : "password"} dir="ltr" className={cn("pe-10", className)} />
+      <Input {...rest} aria-label={label} type={show ? "text" : "password"} dir="ltr" className={cn("pe-12", className)} />
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
         aria-label={show ? t("pw.hide") : t("pw.show")}
         aria-pressed={show}
-        className="absolute inset-y-0 end-0 flex items-center rounded-e-lg px-3 text-slate-500 hover:text-ink-800"
+        className="absolute inset-y-0 end-0 flex min-w-11 items-center justify-center rounded-e-control px-3 text-muted hover:text-ink-900"
       >
         {show ? <EyeOffIcon /> : <EyeIcon />}
       </button>

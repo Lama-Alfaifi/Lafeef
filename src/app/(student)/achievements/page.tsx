@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { AsyncView } from "@/components/features/AsyncView";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { StatCard } from "@/components/ui/Card";
+import { StatCard, StatGrid } from "@/components/ui/Card";
+import { buttonClass } from "@/components/ui/Button";
+import { SectionHeading } from "@/components/ui/Section";
+import { CheckIcon, TrophyIcon } from "@/components/ui/Icon";
 import { DataTable } from "@/components/ui/DataTable";
 import { useAsync } from "@/hooks/useAsync";
 import { evaluateBadges, type BadgeId } from "@/lib/achievements/badges";
@@ -37,37 +40,37 @@ export default function AchievementsPage() {
         title={t("nav.achievements")}
         description={t("ach.desc")}
         actions={data && data.stats.hours > 0 ? (
-          <Link href="/achievements/certificate" className="inline-flex items-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">{t("ach.certificate")}</Link>
+          <Link href="/achievements/certificate" className={buttonClass("primary", "md")}>{t("ach.certificate")}</Link>
         ) : undefined}
       />
       <AsyncView loading={loading} error={error} onRetry={reload}>
         {data && (
           <div className="space-y-8">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <StatGrid>
               <StatCard label={t("ach.stat.events")} value={formatNumber(data.stats.eventsAttended)} />
               <StatCard label={t("ach.stat.hours")} value={formatNumber(data.stats.hours)} />
               <StatCard label={t("ach.stat.clubs")} value={formatNumber(data.stats.clubsJoined)} />
               <StatCard label={t("ach.stat.assessments")} value={formatNumber(data.stats.assessmentsSubmitted)} />
-            </div>
+            </StatGrid>
 
             <section>
-              <h2 className="mb-3 font-semibold">{t("ach.badges")}</h2>
+              <SectionHeading title={t("ach.badges")} />
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {evaluateBadges(data.stats).map((b) => {
                   const ui = BADGE_UI[b.id];
                   return (
-                    <li key={b.id} className={cn("rounded-xl border p-4", b.earned ? "border-mint-200 bg-white shadow-card" : "border-brand-100 bg-white/60")}>
+                    <li key={b.id} className={cn("rounded-arch border p-5", b.earned ? "border-brass-200 bg-surface shadow-card" : "border-line bg-surface/60")}>
                       <div className="flex items-center gap-3">
-                        <span aria-hidden="true" className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-bold text-mint-700", b.earned ? "bg-mint-100" : "bg-mist-200 opacity-60 grayscale")}>{b.earned ? "✓" : "—"}</span>
+                        <span aria-hidden="true" className={cn("flex h-14 w-12 shrink-0 items-center justify-center rounded-t-full rounded-b-control border", b.earned ? "border-brass-200 bg-brass-100 text-brass-700" : "border-line bg-faint text-muted")}>{b.earned ? <CheckIcon /> : <TrophyIcon />}</span>
                         <div className="min-w-0">
-                          <p className="font-semibold text-ink-900">{t(ui.name)}</p>
-                          <p className="text-sm text-slate-500">{t(ui.desc)}</p>
+                          <p className="font-bold text-ink-900">{t(ui.name)}</p>
+                          <p className="text-sm leading-relaxed text-muted">{t(ui.desc)}</p>
                         </div>
                       </div>
-                      <div className="mt-3 h-1.5 rounded-full bg-mist-100" role="progressbar" aria-valuemin={0} aria-valuemax={b.target} aria-valuenow={Math.min(b.value, b.target)}>
-                        <div className={cn("h-1.5 rounded-full", b.earned ? "bg-mint-600" : "bg-brand-500")} style={{ width: `${b.ratio * 100}%` }} />
+                      <div className="mt-4 h-2 rounded-full bg-faint ring-1 ring-line" role="progressbar" aria-label={t(ui.name)} aria-valuemin={0} aria-valuemax={b.target} aria-valuenow={Math.min(b.value, b.target)}>
+                        <div className={cn("h-2 rounded-full", b.earned ? "bg-brass-500" : "bg-pine-600")} style={{ width: `${b.ratio * 100}%` }} />
                       </div>
-                      <p className={cn("mt-1 text-xs", b.earned ? "font-medium text-mint-700" : "text-slate-500")}>
+                      <p className={cn("mt-1.5 text-xs tabular-nums", b.earned ? "font-bold text-mint-700" : "font-medium text-muted")}>
                         {b.earned ? t("ach.earned") : t("ach.progress", { value: formatNumber(Math.min(b.value, b.target)), target: formatNumber(b.target) })}
                       </p>
                     </li>
@@ -77,8 +80,9 @@ export default function AchievementsPage() {
             </section>
 
             <section>
-              <h2 className="mb-3 font-semibold">{t("ach.hoursByClub")}</h2>
+              <SectionHeading title={t("ach.hoursByClub")} />
               <DataTable
+                caption={t("ach.hoursByClub")}
                 rows={data.perClub.filter((c) => c.hours > 0)}
                 rowKey={(c) => c.clubId}
                 emptyTitle={t("ach.hoursEmpty.title")}

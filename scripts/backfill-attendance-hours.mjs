@@ -1,6 +1,7 @@
 /** Backfill legacy hoursAwarded. Dry-run by default; use --apply to write. */
 import { cert, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import { scanCollection } from "./lib/scan.mjs";
 
 const apply = process.argv.includes("--apply");
 const projectId = process.env.FIREBASE_ADMIN_PROJECT_ID;
@@ -13,8 +14,8 @@ if (!projectId || !clientEmail || !privateKey) {
 
 initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
 const db = getFirestore();
-const attendance = await db.collection("event_attendance").get();
-const missing = attendance.docs.filter((d) => typeof d.data().hoursAwarded !== "number");
+const attendance = await scanCollection(db, "event_attendance");
+const missing = attendance.filter((d) => typeof d.data().hoursAwarded !== "number");
 console.log(`${missing.length} legacy attendance documents need hoursAwarded (${apply ? "apply" : "dry-run"}).`);
 
 let updated = 0;

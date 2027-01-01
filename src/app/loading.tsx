@@ -7,13 +7,13 @@ import { useI18n } from "@/lib/i18n/I18nProvider";
 export default function Loading() {
   const { t } = useI18n();
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-4 py-8" role="status" aria-label={t("ld.aria")}>
-      <Skeleton className="h-8 w-56" />
-      <div className="grid gap-4 sm:grid-cols-3">
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+    <div className="mx-auto w-full max-w-shell space-y-4 px-4 py-8 sm:px-6" role="status" aria-label={t("ld.aria")}>
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-10 w-64 max-w-full" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
       </div>
+      <Skeleton className="h-48 w-full" />
     </div>
   );
 }

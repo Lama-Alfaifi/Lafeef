@@ -7,7 +7,12 @@ const t = (k: MessageKey): string => String(k);
 const week = (weekId: string, over: Partial<AnalyticsLike> = {}): AnalyticsLike => ({
   weekId, responseCount: 8, eligibleMembers: 10, responseRate: 0.8, overallSatisfaction: 4.2, belowThreshold: false,
   metrics: [{ metricKey: "overall_satisfaction", label: "Overall satisfaction", average: 4.2, responseCount: 8 }],
-  trends: { overall_satisfaction: { change: 0.4, direction: "improving" } },
+  trends: { overall_satisfaction: { change: 0.4, direction: "improving", previousWeekId: "2026-W38", gapWeeks: 2 } },
+  computedAt: Date.UTC(2026, 9, 5),
+  choiceResults: [{
+    questionId: "q3", metricKey: "preferred_format", label: "Preferred format", responseCount: 8,
+    options: [{ option: "Workshop", count: 8, percent: 100 }],
+  }],
   ...over,
 });
 
@@ -36,6 +41,17 @@ describe("buildClubReport", () => {
 
   it("every row matches its sheet's column count", () => {
     for (const s of sheets) for (const r of s.rows) expect(r).toHaveLength(s.columns.length);
+  });
+
+  it("exports comparison week/gap, choice results and stale labelling", () => {
+    expect(sheets[2]!.rows[0]).toEqual(["2026-W40", "Overall satisfaction", 4.2, 0.4, "status.improving", "2026-W38", 2]);
+    const choices = sheets.find((sh) => sh.name === "xl.sheet.choices")!;
+    expect(choices.rows).toEqual([["2026-W40", "Preferred format", "Workshop", 8, 1]]);
+    const stale = buildClubReport(
+      { clubName: "x", analytics: [week("2026-W40")], insights: [], recs: [], now: Date.UTC(2026, 10, 2) }, t,
+    );
+    expect(stale[0]!.rows.some((r) => r[0] === "xl.s.stale" && r[1] === "2026-W40")).toBe(true);
+    expect(stale[0]!.rows.some((r) => r[0] === "xl.s.computedWeek")).toBe(true);
   });
 });
 

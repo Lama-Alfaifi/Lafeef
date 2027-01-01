@@ -12,6 +12,9 @@ export interface MetricCardData {
   previous: number | null;
   change: number | null;
   direction: TrendDirection | null;
+  /** Week the change compares against, and its distance; null without a trend. */
+  previousWeekId: string | null;
+  gapWeeks: number | null;
   responseCount: number;
 }
 
@@ -30,6 +33,8 @@ export function metricCards(
       previous: trend ? round(m.average - trend.change) : null,
       change: trend ? trend.change : null,
       direction: trend ? trend.direction : null,
+      previousWeekId: trend ? trend.previousWeekId : null,
+      gapWeeks: trend ? trend.gapWeeks : null,
       responseCount: m.responseCount,
     };
   });
@@ -64,7 +69,7 @@ export function weeklySeries(all: readonly WeeklyAnalytics[], threshold?: number
     });
 }
 
-export interface ClubScore { id: string; name: string; satisfaction: number; participation: number }
+export interface ClubScore { id: string; name: string; satisfaction: number; participation: number; weekId: string }
 
 /** Clubs with a visible latest satisfaction score, best first; optionally limited to one category. */
 export function clubComparison(clubs: readonly Club[], latest: ReadonlyMap<string, WeeklyAnalytics>, categoryId = "", threshold?: number): ClubScore[] {
@@ -74,7 +79,7 @@ export function clubComparison(clubs: readonly Club[], latest: ReadonlyMap<strin
     const raw = latest.get(club.id);
     const a = raw ? sanitizeAnalytics(raw, threshold) : null;
     if (!a || a.belowThreshold || a.overallSatisfaction === null) continue;
-    rows.push({ id: club.id, name: club.name, satisfaction: a.overallSatisfaction, participation: Math.round(a.responseRate * 100) });
+    rows.push({ id: club.id, name: club.name, satisfaction: a.overallSatisfaction, participation: Math.round(a.responseRate * 100), weekId: a.weekId });
   }
   return rows.sort((a, b) => b.satisfaction - a.satisfaction || a.name.localeCompare(b.name));
 }

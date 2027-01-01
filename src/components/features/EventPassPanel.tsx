@@ -28,15 +28,16 @@ export function EventPassPanel({ eventId }: { eventId: string }) {
     toCanvas(canvasRef.current, pass.token, { width: 220, margin: 1, errorCorrectionLevel: "M" }).catch(() => setDrawFailed(true));
   }, [pass]);
 
-  if (error) return <p role="alert" className="mt-3 text-sm text-coral-700">{error}</p>;
-  if (drawFailed) return <p role="alert" className="mt-3 text-sm text-coral-700">{t("pass.drawFail")}</p>;
-  if (!pass) return <p className="mt-3 text-sm text-slate-500">{t("pass.preparing")}</p>;
+  if (error) return <p role="alert" className="mt-3 rounded-control border border-clay-200 bg-clay-50 px-3 py-2 text-sm font-semibold text-clay-700">{error}</p>;
+  if (drawFailed) return <p role="alert" className="mt-3 rounded-control border border-clay-200 bg-clay-50 px-3 py-2 text-sm font-semibold text-clay-700">{t("pass.drawFail")}</p>;
+  if (!pass) return <p role="status" className="mt-3 text-sm text-muted">{t("pass.preparing")}</p>;
 
   return (
-    <div className="mt-3 flex flex-col items-center gap-2 rounded-2xl bg-white p-4 shadow-soft">
+    <div className="mt-3 flex flex-col items-center gap-2 rounded-arch border border-line bg-raised p-5 shadow-card">
       <canvas ref={canvasRef} aria-label={t("pass.qrAria")} />
-      <p className="text-center text-sm text-ink-700">{t("pass.show")}</p>
-      <p className="text-xs text-slate-500">{t("pass.valid", { time: formatDate(pass.expiresAt, { hour: "2-digit", minute: "2-digit" }) })}</p>
+      <p className="text-center text-sm font-medium text-ink-900">{t("pass.show")}</p>
+      <p className="sr-only">{t("pass.srHint")}</p>
+      <p className="text-xs font-semibold text-muted">{t("pass.valid", { time: formatDate(pass.expiresAt, { hour: "2-digit", minute: "2-digit" }) })}</p>
     </div>
   );
 }

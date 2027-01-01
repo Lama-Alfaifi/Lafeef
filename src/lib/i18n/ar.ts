@@ -28,6 +28,7 @@ const base: Record<keyof typeof baseEn, string> = {
   "common.notifications": "الإشعارات",
   "common.noNotifications": "ما عندك إشعارات جديدة.",
   "common.markAllRead": "تحديد الكل كمقروء",
+  "common.loadMore": "تحميل المزيد",
   "common.tryAgain": "حاول مرة أخرى",
   "common.skip": "تخطَّ إلى المحتوى",
   "common.homeAria": "الصفحة الرئيسية للفيف",
@@ -74,6 +75,8 @@ const base: Record<keyof typeof baseEn, string> = {
   "shell.unread": "{n} غير مقروء",
   "shell.notificationsAria": "الإشعارات",
   "shell.notificationsAriaUnread": "الإشعارات، {n} غير مقروء",
+  "shell.workspace": "مساحة عملك",
+  "landing.eyebrow": "أندية الجامعة · سجلّ واحد مشترك",
 
   "landing.sections": "الأقسام",
   "landing.nav.numbers": "الأرقام",

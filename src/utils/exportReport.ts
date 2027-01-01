@@ -1,6 +1,10 @@
 import type { MessageKey } from "@/lib/i18n/core";
 import { formatDate, formatPercent, formatScore } from "@/utils/format";
-import { effectivePrivacyThreshold, isAggregateVisible } from "@/lib/privacy/policy";
+import {
+  effectivePrivacyThreshold, isAggregateVisible, suppressChoiceOptions,
+} from "@/lib/privacy/policy";
+import { analyticsFreshness, weekGap } from "@/utils/dates";
+import type { ChoiceResult } from "@/types";
 
 export type Translate = (key: MessageKey) => string;
 export type CellValue = string | number | null;
@@ -26,8 +30,13 @@ export interface AnalyticsLike {
   overallSatisfaction?: number | null;
   belowThreshold: boolean;
   metrics: { metricKey: string; label: string; average: number; responseCount?: number }[];
+  choiceResults?: ChoiceResult[];
   privacyThreshold?: number;
-  trends: Record<string, { change: number; direction: "improving" | "declining" | "stable" } | undefined>;
+  computedAt?: number;
+  trends: Record<string, {
+    change: number; direction: "improving" | "declining" | "stable";
+    previousWeekId?: string; gapWeeks?: number;
+  } | undefined>;
 }
 export interface InsightLike { weekId: string; kind: string; title: string; description: string }
 export interface RecommendationLike {
@@ -38,6 +47,11 @@ export interface RecommendationLike {
   recommendation: string;
   expectedGoal: string;
   baselineValue?: number | null;
+  targetValue?: number | null;
+  measurementWeekId?: string;
+  measurementDeadlineWeekId?: string;
+  measuredValue?: number;
+  measuredWeekId?: string;
 }
 export interface AttendanceLike { rate: number | null; attended: number; rsvps: number }
 
@@ -71,14 +85,42 @@ export function safeSheetName(name: string): string {
  * The club president's export. Aggregated numbers only: weeks below the privacy minimum show no scores
  * and contribute no metric rows, and individual answers are never part of this data.
  */
-function sanitizeLike<T extends AnalyticsLike>(a: T): T {
+export function sanitizeLike<T extends AnalyticsLike>(a: T): T {
   const threshold = effectivePrivacyThreshold(a.privacyThreshold);
   const metrics = a.belowThreshold ? [] : a.metrics.filter((m) => m.responseCount !== undefined && isAggregateVisible(m.responseCount, threshold));
   const keys = new Set(metrics.map((m) => m.metricKey));
-  const trends = Object.fromEntries(Object.entries(a.trends).filter(([k]) => keys.has(k)));
+  // Legacy trends without a known comparison week are not exported.
+  const trends = Object.fromEntries(Object.entries(a.trends).filter(([k, tr]) =>
+    keys.has(k) && tr?.previousWeekId !== undefined
+    && weekGap(tr.previousWeekId, a.weekId) === tr.gapWeeks));
+  const choiceResults = a.belowThreshold ? [] : (a.choiceResults ?? []).flatMap((c) => {
+    const options = suppressChoiceOptions(c.options, c.responseCount, threshold);
+    return options ? [{ ...c, options }] : [];
+  });
+  const weight = metrics.reduce((sum, m) => sum + (m.responseCount ?? 0), 0);
   const overall = metrics.find((m) => m.metricKey === "overall_satisfaction")?.average
-    ?? (metrics.length ? Math.round((metrics.reduce((sum, m) => sum + m.average, 0) / metrics.length) * 100) / 100 : null);
-  return { ...a, metrics, trends, overallSatisfaction: overall, belowThreshold: metrics.length === 0, privacyThreshold: threshold };
+    ?? (weight ? Math.round((metrics.reduce((sum, m) => sum + m.average * (m.responseCount ?? 0), 0) / weight) * 100) / 100 : null);
+  return {
+    ...a, metrics, choiceResults, trends, overallSatisfaction: overall,
+    belowThreshold: metrics.length === 0 && choiceResults.length === 0,
+    privacyThreshold: threshold,
+  };
+}
+
+/** Choice-result rows shared by club and university exports. */
+export function choiceRows(
+  analytics: readonly AnalyticsLike[],
+  t: Translate,
+  clubName?: string,
+): CellValue[][] {
+  return analytics.flatMap((a) =>
+    (a.choiceResults ?? []).flatMap((c) =>
+      c.options.map((o): CellValue[] => [
+        ...(clubName !== undefined ? [clubName] : []),
+        a.weekId, c.label, o.option ?? t("xl.c.suppressed"), o.count, o.percent / 100,
+      ]),
+    ),
+  );
 }
 
 export function buildClubReport(input: ClubReportInput, t: Translate): ReportSheet[] {
@@ -88,10 +130,15 @@ export function buildClubReport(input: ClubReportInput, t: Translate): ReportShe
   const latestAny = analytics.at(-1);
   const latest = ready.at(-1);
 
+  const freshness = latestAny
+    ? analyticsFreshness(latestAny.weekId, new Date(input.now ?? Date.now()))
+    : null;
   const summaryRows: CellValue[][] = [
     [t("xl.s.club"), clubName],
     [t("xl.s.generated"), formatDate(input.now ?? Date.now())],
-    [t("xl.s.latestWeek"), latestAny?.weekId ?? "—"],
+    [t("xl.s.computedWeek"), latestAny?.weekId ?? "—"],
+    ...(latestAny?.computedAt ? [[t("xl.s.computedAt"), formatDate(latestAny.computedAt)] as CellValue[]] : []),
+    ...(freshness?.stale ? [[t("xl.s.stale"), latestAny!.weekId] as CellValue[]] : []),
     [t("an.stat.participation"), latestAny && !latestAny.belowThreshold ? formatPercent(latestAny.responseRate) : "—"],
     [t("an.stat.overall"), latest ? formatScore(latest.overallSatisfaction) : "—"],
   ];
@@ -127,13 +174,30 @@ export function buildClubReport(input: ClubReportInput, t: Translate): ReportShe
         { header: t("xl.c.average"), width: 12, format: "score" },
         { header: t("xl.c.change"), width: 24, format: "signed" },
         { header: t("xl.c.trend"), width: 14 },
+        { header: t("xl.c.comparisonWeek"), width: 16 },
+        { header: t("xl.c.gapWeeks"), width: 12 },
       ],
       rows: ready.flatMap((a) =>
         a.metrics.map((m): CellValue[] => {
           const tr = a.trends[m.metricKey];
-          return [a.weekId, m.label, m.average, tr?.change ?? null, tr ? t(TREND_KEY[tr.direction]) : t("ins.new")];
+          return [
+            a.weekId, m.label, m.average, tr?.change ?? null,
+            tr ? t(TREND_KEY[tr.direction]) : t("ins.new"),
+            tr?.previousWeekId ?? null, tr?.gapWeeks ?? null,
+          ];
         }),
       ),
+    },
+    {
+      name: safeSheetName(t("xl.sheet.choices")),
+      columns: [
+        { header: t("an.col.week"), width: 14 },
+        { header: t("xl.c.question"), width: 40, wrap: true },
+        { header: t("xl.c.option"), width: 36, wrap: true },
+        { header: t("xl.c.count"), width: 12 },
+        { header: t("xl.c.percent"), width: 12, format: "percent" },
+      ],
+      rows: choiceRows(ready, t),
     },
     {
       name: safeSheetName(t("xl.sheet.insights")),
@@ -155,6 +219,11 @@ export function buildClubReport(input: ClubReportInput, t: Translate): ReportShe
         { header: t("rec.f.recommendation"), width: 50, wrap: true },
         { header: t("rec.f.goal"), width: 36, wrap: true },
         { header: t("xl.c.baseline"), width: 12, format: "score" },
+        { header: t("xl.c.target"), width: 12, format: "score" },
+        { header: t("xl.c.measurementWeek"), width: 16 },
+        { header: t("xl.c.deadlineWeek"), width: 16 },
+        { header: t("xl.c.measuredValue"), width: 14, format: "score" },
+        { header: t("xl.c.measuredWeek"), width: 16 },
       ],
       rows: recs.map((r) => [
         formatDate(r.createdAt),
@@ -164,6 +233,11 @@ export function buildClubReport(input: ClubReportInput, t: Translate): ReportShe
         r.recommendation,
         r.expectedGoal,
         r.baselineValue ?? null,
+        r.targetValue ?? null,
+        r.measurementWeekId ?? null,
+        r.measurementDeadlineWeekId ?? null,
+        r.measuredValue ?? null,
+        r.measuredWeekId ?? null,
       ]),
     },
   ];

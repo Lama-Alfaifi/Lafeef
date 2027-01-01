@@ -31,25 +31,50 @@ export class FakeRef {
   async delete() { this.store.apply({ kind: "delete", path: this.path }); }
 }
 
+export type FakeFilter = [string, string, unknown];
+
+export type FakeOrder = { field: string; direction: "asc" | "desc" };
+
 export class FakeQuery {
   constructor(
     protected store: FakeFirestore,
     protected collectionName: string,
-    protected filters: [string, unknown][] = [],
+    protected filters: FakeFilter[] = [],
     protected limitCount?: number,
+    protected orders: FakeOrder[] = [],
+    protected startAfterValues?: unknown[],
   ) {}
-  where(field: string, op: string, value: unknown) {
-    if (op !== "==") throw new Error(`FakeFirestore only supports ==, got ${op}`);
-    return new FakeQuery(this.store, this.collectionName, [...this.filters, [field, value]], this.limitCount);
+  private clone(patch: Partial<{ filters: FakeFilter[]; limitCount: number; orders: FakeOrder[]; startAfterValues: unknown[] }>) {
+    return new FakeQuery(this.store, this.collectionName,
+      patch.filters ?? this.filters, patch.limitCount ?? this.limitCount,
+      patch.orders ?? this.orders, patch.startAfterValues ?? this.startAfterValues);
   }
-  limit(n: number) { return new FakeQuery(this.store, this.collectionName, this.filters, n); }
-  async get() { return this.store.query(this.collectionName, this.filters, this.limitCount); }
+  where(field: string, op: string, value: unknown) {
+    if (!["==", "<=", ">=", "<", ">", "in"].includes(op)) throw new Error(`FakeFirestore does not support ${op}`);
+    return this.clone({ filters: [...this.filters, [field, op, value]] });
+  }
+  orderBy(field: unknown, direction: "asc" | "desc" = "asc") {
+    // FieldPath.documentId() is not a string; normalize it to __name__.
+    const name = typeof field === "string" ? field : "__name__";
+    return this.clone({ orders: [...this.orders, { field: name, direction }] });
+  }
+  startAfter(...values: unknown[]) { return this.clone({ startAfterValues: values }); }
+  limit(n: number) { return this.clone({ limitCount: n }); }
+  async get() { return this.store.query(this.collectionName, this.filters, this.limitCount, this.orders, this.startAfterValues); }
+  count() {
+    return { get: async () => ({ data: () => ({ count: (this.store.query(this.collectionName, this.filters)).size }) }) };
+  }
 }
 
 export class FakeCollection extends FakeQuery {
   private counter = 0;
   doc(id?: string) {
     return new FakeRef(this.store, `${this.collectionName}/${id ?? `auto-${++this.counter}-${Math.random().toString(36).slice(2, 8)}`}`);
+  }
+  async add(data: Data) {
+    const ref = this.doc();
+    await ref.set(data);
+    return ref;
   }
 }
 
@@ -107,8 +132,49 @@ export class FakeFirestore {
   collection(name: string) { return new FakeCollection(this, name); }
   batch() { return new FakeBatch(this); }
   snapshot(ref: FakeRef) { return new FakeSnapshot(this, ref, this.raw(ref.path)); }
-  query(collectionName: string, filters: [string, unknown][], limitCount?: number) {
-    let rows = this.all(collectionName).filter(({ data }) => filters.every(([field, value]) => data[field] === value));
+  query(
+    collectionName: string,
+    filters: FakeFilter[],
+    limitCount?: number,
+    orders: FakeOrder[] = [],
+    startAfterValues?: unknown[],
+  ) {
+    let rows = this.all(collectionName).filter(({ data }) =>
+      filters.every(([field, op, value]) => {
+        const actual = data[field] as never;
+        if (op === "==") return actual === value;
+        if (op === "<=") return actual <= (value as never);
+        if (op === ">=") return actual >= (value as never);
+        if (op === "<") return actual < (value as never);
+        if (op === ">") return actual > (value as never);
+        if (op === "in") return Array.isArray(value) && value.includes(actual);
+        return false;
+      }),
+    );
+    // Like Firestore, orderBy excludes documents missing the field.
+    for (const order of orders) {
+      if (order.field !== "__name__") rows = rows.filter(({ data }) => data[order.field] !== undefined);
+    }
+    const valueOf = (row: { id: string; data: Data }, field: string) =>
+      field === "__name__" ? row.id : row.data[field];
+    const compare = (a: { id: string; data: Data }, b: { id: string; data: Data }) => {
+      for (const order of orders) {
+        const x = valueOf(a, order.field) as never;
+        const y = valueOf(b, order.field) as never;
+        if (x !== y) return (x < y ? -1 : 1) * (order.direction === "desc" ? -1 : 1);
+      }
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    };
+    if (orders.length) rows.sort(compare);
+    if (startAfterValues) {
+      const cursor: { id: string; data: Data } = { id: String(startAfterValues.at(-1)), data: {} };
+      orders.slice(0, -1).forEach((order, i) => { cursor.data[order.field] = startAfterValues[i]; });
+      if (orders.at(-1)?.field !== "__name__") {
+        orders.forEach((order, i) => { cursor.data[order.field] = startAfterValues[i]; });
+        cursor.id = "";
+      }
+      rows = rows.filter((row) => compare(row, cursor) > 0);
+    }
     if (limitCount !== undefined) rows = rows.slice(0, limitCount);
     return new FakeQuerySnapshot(rows.map(({ id, data }) => new FakeSnapshot(this, this.doc(`${collectionName}/${id}`), data)));
   }

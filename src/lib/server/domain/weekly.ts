@@ -88,15 +88,20 @@ export async function acquireWeeklyOperation(
       return { acquired: false, reason: "cooldown", retryAfterMs: (fields.cooldownUntil ?? now) - now, state } as const;
     }
     const token = randomUUID();
+    const lockTtlMs = input.lockTtlMs ?? 5 * 60_000;
     const next = {
       clubId: input.clubId,
       weekId: input.weekId,
       [`${prefix}Status`]: "running",
       [`${prefix}LockToken`]: token,
-      [`${prefix}LockExpiresAt`]: now + (input.lockTtlMs ?? 5 * 60_000),
+      [`${prefix}LockExpiresAt`]: now + lockTtlMs,
+      [`${prefix}LockTtlMs`]: lockTtlMs,
       [`${prefix}CooldownUntil`]: null,
       [`${prefix}Attempts`]: (fields.attempts ?? 0) + 1,
       [`${prefix}LastAttemptAt`]: now,
+      [`${prefix}HeartbeatAt`]: now,
+      [`${prefix}Checkpoint`]: "acquired",
+      [`${prefix}CheckpointAt`]: now,
       updatedAt: now,
     };
     tx.set(ref, next, { merge: true });
@@ -119,15 +124,23 @@ async function finishWeeklyOperation(
     const snap = await tx.get(ref);
     const state = (snap.data() ?? {}) as Record<string, unknown>;
     if (state[`${prefix}LockToken`] !== input.token) return false;
+    // Failed work backs off exponentially (1m, 2m, 4m, ... capped at 6h) so
+    // hourly cron resumes cannot repeatedly recall the LLM during an outage.
+    const attempts = Number(state[`${prefix}Attempts`] ?? 1);
+    const cooldownMs = input.cooldownMs
+      ?? (input.status === "failed" ? Math.min(6 * 3_600_000, 60_000 * 2 ** Math.max(0, attempts - 1)) : 0);
     tx.set(ref, {
       clubId: input.clubId,
       weekId: input.weekId,
       [`${prefix}Status`]: input.status,
       [`${prefix}LockToken`]: null,
       [`${prefix}LockExpiresAt`]: null,
-      [`${prefix}CooldownUntil`]: input.cooldownMs ? now + input.cooldownMs : null,
+      [`${prefix}CooldownUntil`]: cooldownMs ? now + cooldownMs : null,
       ...(input.status === "completed" ? { [`${prefix}CompletedAt`]: now } : {}),
       ...(input.outcome ? { [`${prefix}Outcome`]: input.outcome } : {}),
+      [`${prefix}Checkpoint`]: input.status,
+      [`${prefix}CheckpointAt`]: now,
+      [`${prefix}HeartbeatAt`]: now,
       ...(input.extra ?? {}),
       updatedAt: now,
     }, { merge: true });
@@ -142,10 +155,98 @@ export const completeWeeklyOperation = (
 
 export const failWeeklyOperation = (
   db: Firestore,
-  input: { clubId: string; weekId: string; operation: WeeklyOperation; token: string; outcome: string; cooldownMs?: number; now?: number },
-) => finishWeeklyOperation(db, { ...input, status: "failed", cooldownMs: input.cooldownMs ?? 60_000 });
+  input: { clubId: string; weekId: string; operation: WeeklyOperation; token: string; outcome: string; cooldownMs?: number; now?: number; extra?: Record<string, unknown> },
+) => finishWeeklyOperation(db, { ...input, status: "failed" });
 
 export const skipWeeklyOperation = (
   db: Firestore,
   input: { clubId: string; weekId: string; operation: WeeklyOperation; token: string; outcome: string; cooldownMs?: number; now?: number },
 ) => finishWeeklyOperation(db, { ...input, status: "skipped", cooldownMs: input.cooldownMs ?? 60_000 });
+
+export interface WeeklyLockRef {
+  clubId: string;
+  weekId: string;
+  operation: WeeklyOperation;
+  token: string;
+}
+
+/**
+ * Extend a running operation's lock and record a checkpoint. Only the lock
+ * owner can heartbeat; returns false when ownership was lost.
+ */
+export async function heartbeatWeeklyOperation(
+  db: Firestore,
+  input: WeeklyLockRef & { now?: number; lockTtlMs?: number; checkpoint?: string },
+): Promise<boolean> {
+  const now = input.now ?? Date.now();
+  const prefix = input.operation;
+  const ref = db.doc(`weekly_operations/${weeklyOperationId(input.clubId, input.weekId)}`);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const state = (snap.data() ?? {}) as Record<string, unknown>;
+    if (state[`${prefix}LockToken`] !== input.token || state[`${prefix}Status`] !== "running") return false;
+    const lockTtlMs = input.lockTtlMs ?? Number(state[`${prefix}LockTtlMs`] ?? 5 * 60_000);
+    tx.set(ref, {
+      [`${prefix}LockExpiresAt`]: now + lockTtlMs,
+      [`${prefix}LockTtlMs`]: lockTtlMs,
+      [`${prefix}HeartbeatAt`]: now,
+      ...(input.checkpoint ? { [`${prefix}Checkpoint`]: input.checkpoint, [`${prefix}CheckpointAt`]: now } : {}),
+      updatedAt: now,
+    }, { merge: true });
+    return true;
+  });
+}
+
+/**
+ * Run long work (an LLM call) while heartbeating the weekly lock, so the
+ * lock cannot expire underneath it. Heartbeat failures are logged, never
+ * thrown into the work; ownership is rechecked before committing results.
+ */
+export async function withLockHeartbeat<T>(
+  db: Firestore,
+  lock: WeeklyLockRef & { lockTtlMs?: number },
+  fn: () => Promise<T>,
+  options: {
+    intervalMs?: number;
+    now?: () => number;
+    setIntervalFn?: typeof setInterval;
+    clearIntervalFn?: typeof clearInterval;
+  } = {},
+): Promise<T> {
+  const setIntervalFn = options.setIntervalFn ?? setInterval;
+  const clearIntervalFn = options.clearIntervalFn ?? clearInterval;
+  const now = options.now ?? Date.now;
+  let inFlight = false;
+  const timer = setIntervalFn(() => {
+    if (inFlight) return;
+    inFlight = true;
+    heartbeatWeeklyOperation(db, { ...lock, now: now(), checkpoint: "ai_running" })
+      .catch((error) => console.error("weekly lock heartbeat failed", {
+        clubId: lock.clubId, weekId: lock.weekId, operation: lock.operation, error,
+      }))
+      .finally(() => { inFlight = false; });
+  }, options.intervalMs ?? 60_000);
+  (timer as { unref?: () => void }).unref?.();
+  try {
+    return await fn();
+  } finally {
+    clearIntervalFn(timer);
+  }
+}
+
+/** Record the latest cron stage outcome on the per-club/week state document. */
+export async function recordCronCheckpoint(
+  db: Firestore,
+  input: { clubId: string; weekId: string; runId: string; stage: string; outcome: string; now?: number },
+): Promise<void> {
+  const now = input.now ?? Date.now();
+  await db.doc(`weekly_operations/${weeklyOperationId(input.clubId, input.weekId)}`).set({
+    clubId: input.clubId,
+    weekId: input.weekId,
+    lastCronRunId: input.runId,
+    lastCronStage: input.stage,
+    lastCronOutcome: input.outcome,
+    lastCronAt: now,
+    updatedAt: now,
+  }, { merge: true });
+}

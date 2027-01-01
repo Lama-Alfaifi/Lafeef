@@ -1,18 +1,24 @@
-import { doc, getDoc, getDocs, collection, updateDoc } from "firebase/firestore";
+import { doc, getDoc, collection, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase/client";
-import { clean } from "@/lib/firebase/helpers";
+import { clean, collectDocs, listDocsPage } from "@/lib/firebase/helpers";
+import type { PageRequest } from "@/lib/pagination";
+import { apiPost } from "@/lib/api";
 import type { UserProfile } from "@/types";
+import { COLLECTION_SCHEMAS, parseFirestoreDoc } from "@/lib/data/schemas";
 
 export async function getUser(uid: string): Promise<UserProfile | null> {
   const s = await getDoc(doc(db, "users", uid));
-  return s.exists() ? ({ ...s.data(), uid: s.id } as UserProfile) : null;
+  return s.exists()
+    ? parseFirestoreDoc<UserProfile>("users", COLLECTION_SCHEMAS.users, s.id, { ...s.data(), uid: s.id })
+    : null;
 }
 
-/** Admin only (enforced by rules). */
-export async function listUsers(): Promise<UserProfile[]> {
-  const s = await getDocs(collection(db, "users"));
-  return s.docs.map((d) => ({ ...d.data(), uid: d.id }) as UserProfile).sort((a, b) => b.createdAt - a.createdAt);
-}
+const SORT = [{ field: "createdAt", direction: "desc" as const }];
+/** Admin only (enforced by rules), newest first. */
+export const listUsersPage = (req: PageRequest = {}) =>
+  listDocsPage<UserProfile>(collection(db, "users"), "users", SORT, req, { injectIdAs: "uid" });
+export const listUsers = () =>
+  collectDocs<UserProfile>(collection(db, "users"), "users", SORT, { injectIdAs: "uid" });
 
 export async function updateOwnProfile(
   uid: string,
@@ -21,3 +27,7 @@ export async function updateOwnProfile(
   await updateDoc(doc(db, "users", uid), clean(patch));
 }
 
+
+/** Admin grant/revoke; the server syncs Firestore role and custom claims. */
+export const setAdminRole = (userId: string, admin: boolean) =>
+  apiPost<{ uid: string; role: string }>("/api/admin/role", { userId, admin });

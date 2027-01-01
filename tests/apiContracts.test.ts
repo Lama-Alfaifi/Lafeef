@@ -33,7 +33,15 @@ describe("service/API route contract", () => {
   it("every apiGet/apiPost call in services has a matching route handler", () => {
     const missing: string[] = [];
     for (const call of serviceCalls()) {
-      const routeFile = join(root, "src/app", call.path, "route.ts");
+      // Template segments map to dynamic route folders, e.g. /api/clubs/${id} -> /api/clubs/[id].
+      const normalized = call.path
+        .replace(/\$\{[^}]*\}/g, "[id]")
+        .replace(/\[id\]\?$/, "")
+        .replace(/\?$/, "");
+      const candidates = [normalized, normalized.replace(/\[id\]$/, "")];
+      const routeFile = candidates
+        .map((candidate) => join(root, "src/app", candidate, "route.ts"))
+        .find((candidate) => existsSync(candidate)) ?? join(root, "src/app", normalized, "route.ts");
       if (!existsSync(routeFile)) {
         missing.push(`${call.method} ${call.path} (${call.source}) -> missing route.ts`);
         continue;

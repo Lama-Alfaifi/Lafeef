@@ -108,25 +108,25 @@ export function CheckInScanner({ eventId }: { eventId: string }) {
         ) : (
           <Button onClick={start}>{t("scan.start")}</Button>
         )}
-        <span className="text-sm text-slate-500">{t("scn.countLabel")} <strong>{count}</strong></span>
+        <span className="text-sm text-muted">{t("scn.countLabel")} <strong>{count}</strong></span>
       </div>
 
-      {cameraError && <p role="alert" className="text-sm text-coral-700">{t(cameraError)}</p>}
+      {cameraError && <p role="alert" className="text-sm text-clay-700">{t(cameraError)}</p>}
 
-      <div className={active ? "overflow-hidden rounded-2xl bg-ink-900" : "hidden"}>
+      <div className={active ? "overflow-hidden rounded-card bg-ink-900" : "hidden"}>
         <video ref={videoRef} playsInline muted className="mx-auto aspect-square w-full max-w-sm object-cover" />
       </div>
       <canvas ref={canvasRef} className="hidden" />
 
       <div aria-live="polite">
         {outcome?.kind === "ok" && (
-          <p className="rounded-xl bg-mint-50 p-3 text-sm font-semibold text-mint-700">
+          <p className="rounded-control border border-mint-200 bg-mint-50 p-3 text-sm font-semibold text-mint-700">
             {outcome.repeat ? t("scn.alreadyIn") : t("scn.checkedIn")}{" "}
             <span dir="auto">{outcome.name || t("scn.student")}</span>
           </p>
         )}
         {outcome?.kind === "error" && (
-          <p role="alert" className="rounded-xl bg-coral-50 p-3 text-sm font-semibold text-coral-700">
+          <p role="alert" className="rounded-control border border-clay-200 bg-clay-50 p-3 text-sm font-semibold text-clay-700">
             {outcome.message}
           </p>
         )}

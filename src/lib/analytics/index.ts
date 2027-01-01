@@ -1,12 +1,17 @@
 import type {
   AssessmentQuestion,
   AssessmentResponse,
+  ChoiceResult,
+  DenominatorSource,
   MetricValue,
   TrendDirection,
   WeeklyAnalytics,
 } from "@/types";
 import { RATING_MAX, RATING_MIN, TREND_DELTA } from "@/utils/constants";
-import { effectivePrivacyThreshold, isAggregateVisible } from "@/lib/privacy/policy";
+import { weekGap } from "@/utils/dates";
+import { effectivePrivacyThreshold, isAggregateVisible, suppressChoiceOptions } from "@/lib/privacy/policy";
+
+export { suppressChoiceOptions };
 
 const round = (n: number, digits = 2) => {
   const f = 10 ** digits;
@@ -20,13 +25,19 @@ export function classifyTrend(change: number, delta = TREND_DELTA): TrendDirecti
   return "stable";
 }
 
+/**
+ * Participation = valid responses / eligible members frozen at assessment
+ * open. Not clipped: members who joined after opening can respond, so a rate
+ * above 1 is reported as-is rather than silently capped at 100%.
+ */
 export function responseRate(responses: number, eligibleMembers: number): number {
   if (eligibleMembers <= 0) return 0;
-  return round(Math.min(1, responses / eligibleMembers), 4);
+  return round(responses / eligibleMembers, 4);
 }
 
+/** Ratings are whole stars; fractional legacy values are invalid, not rounded. */
 function isValidRating(v: unknown): v is number {
-  return typeof v === "number" && Number.isFinite(v) && v >= RATING_MIN && v <= RATING_MAX;
+  return typeof v === "number" && Number.isInteger(v) && v >= RATING_MIN && v <= RATING_MAX;
 }
 
 /** Average + distribution for one rating question. Invalid answers are ignored. */
@@ -39,7 +50,7 @@ export function computeRatingMetric(
 
   const distribution: Record<string, number> = {};
   for (let s = RATING_MIN; s <= RATING_MAX; s++) distribution[String(s)] = 0;
-  for (const v of values) distribution[String(Math.round(v))]! += 1;
+  for (const v of values) distribution[String(v)]! += 1;
 
   return {
     metricKey: question.metricKey ?? question.id,
@@ -50,25 +61,47 @@ export function computeRatingMetric(
   };
 }
 
-/** Percentage distribution of a multiple-choice question (values sum to ~100). */
+/** Privacy-safe multiple-choice result, or null below the threshold. */
+export function computeChoiceResult(
+  question: AssessmentQuestion,
+  responses: Pick<AssessmentResponse, "answers">[],
+  minResponses: number,
+): ChoiceResult | null {
+  const counts = new Map<string, number>((question.options ?? []).map((o) => [o, 0]));
+  let total = 0;
+  for (const r of responses) {
+    const a = r.answers[question.id];
+    if (typeof a === "string" && counts.has(a)) {
+      counts.set(a, counts.get(a)! + 1);
+      total += 1;
+    }
+  }
+  const options = suppressChoiceOptions(
+    [...counts.entries()].map(([option, count]) => ({ option, count })),
+    total,
+    minResponses,
+  );
+  if (!options) return null;
+  return {
+    questionId: question.id,
+    ...(question.metricKey ? { metricKey: question.metricKey } : {}),
+    label: question.text,
+    responseCount: total,
+    options,
+  };
+}
+
+/** Percentage distribution of a multiple-choice question (privacy-suppressed). */
 export function computeChoiceDistribution(
   question: AssessmentQuestion,
   responses: Pick<AssessmentResponse, "answers">[],
   minResponses = 1,
 ): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const opt of question.options ?? []) counts[opt] = 0;
-  let total = 0;
-  for (const r of responses) {
-    const a = r.answers[question.id];
-    if (typeof a === "string" && a in counts) {
-      counts[a]! += 1;
-      total += 1;
-    }
-  }
+  const result = computeChoiceResult(question, responses, minResponses);
   const out: Record<string, number> = {};
-  const visible = isAggregateVisible(total, minResponses);
-  for (const [k, v] of Object.entries(counts)) out[k] = visible && total ? round((v / total) * 100, 1) : 0;
+  for (const opt of question.options ?? []) out[opt] = 0;
+  if (!result) return out;
+  for (const o of result.options) if (o.option !== null) out[o.option] = o.percent;
   return out;
 }
 
@@ -87,22 +120,45 @@ export function validResponses<T extends Pick<AssessmentResponse, "answers">>(
   return responses.filter((r) => questions.some((q) => hasValidAnswer(q, r.answers ?? {})));
 }
 
+/**
+ * Overall satisfaction: the overall_satisfaction metric when visible, else
+ * the respondent-weighted mean of visible metrics (each metric weighted by
+ * its own response count, never a simple average of averages).
+ */
+export function overallFromMetrics(
+  metrics: readonly MetricValue[],
+): { value: number | null; responseCount: number } {
+  const overall = metrics.find((m) => m.metricKey === "overall_satisfaction");
+  if (overall) return { value: overall.average, responseCount: overall.responseCount };
+  const weight = metrics.reduce((s, m) => s + m.responseCount, 0);
+  if (!weight) return { value: null, responseCount: 0 };
+  return {
+    value: round(metrics.reduce((s, m) => s + m.average * m.responseCount, 0) / weight),
+    responseCount: weight,
+  };
+}
+
 export interface ComputeInput {
   clubId: string;
   weekId: string;
   questions: AssessmentQuestion[];
   responses: Pick<AssessmentResponse, "answers">[];
-  /** Approved members at the time of the assessment. */
+  /** Eligible members frozen when the assessment opened (see DenominatorSource). */
   eligibleMembers: number;
-  previous?: Pick<WeeklyAnalytics, "metrics"> | null;
+  denominatorSource?: DenominatorSource;
+  denominatorSnapshotAt?: number;
+  /** Earlier weeks, any order; each metric compares to its newest visible prior week. */
+  previousWeeks?: readonly Pick<WeeklyAnalytics, "weekId" | "metrics">[];
+  /** @deprecated Use previousWeeks; kept for older callers/tests. */
+  previous?: (Pick<WeeklyAnalytics, "metrics"> & Partial<Pick<WeeklyAnalytics, "weekId">>) | null;
   /** Minimum responses before any metric is exposed (privacy). */
   minResponses: number;
   now?: number;
 }
 
-/** Each metric, distribution, and trend must meet minResponses independently. */
+/** Each metric, choice option, and trend side must meet minResponses independently. */
 export function computeWeeklyAnalytics(input: ComputeInput): Omit<WeeklyAnalytics, "id"> {
-  const { clubId, weekId, questions, eligibleMembers, previous } = input;
+  const { clubId, weekId, questions, eligibleMembers } = input;
   const minResponses = effectivePrivacyThreshold(input.minResponses);
   const responses = validResponses(questions, input.responses);
   const base = {
@@ -113,6 +169,11 @@ export function computeWeeklyAnalytics(input: ComputeInput): Omit<WeeklyAnalytic
     responseRate: responseRate(responses.length, eligibleMembers),
     privacyThreshold: minResponses,
     computedAt: input.now ?? Date.now(),
+    methodologyVersion: 2,
+    ...(input.denominatorSource ? { denominatorSource: input.denominatorSource } : {}),
+    ...(input.denominatorSnapshotAt !== undefined
+      ? { denominatorSnapshotAt: input.denominatorSnapshotAt }
+      : {}),
   };
 
   // Hide sparse metrics even when total responses meet the threshold.
@@ -120,24 +181,49 @@ export function computeWeeklyAnalytics(input: ComputeInput): Omit<WeeklyAnalytic
     .filter((q) => q.type === "rating")
     .map((q) => computeRatingMetric(q, responses))
     .filter((m): m is MetricValue => m !== null && isAggregateVisible(m.responseCount, minResponses));
+  const choiceResults = questions
+    .filter((q) => q.type === "multiple_choice")
+    .map((q) => computeChoiceResult(q, responses, minResponses))
+    .filter((c): c is ChoiceResult => c !== null);
 
-  if (metrics.length === 0) {
-    return { ...base, overallSatisfaction: null, metrics: [], trends: {}, belowThreshold: true };
+  if (metrics.length === 0 && choiceResults.length === 0) {
+    return {
+      ...base, overallSatisfaction: null, overallResponseCount: 0,
+      metrics: [], choiceResults: [], trends: {}, belowThreshold: true,
+    };
   }
 
-  const overall =
-    metrics.find((m) => m.metricKey === "overall_satisfaction")?.average ??
-    round(metrics.reduce((s, m) => s + m.average, 0) / metrics.length);
+  const overall = overallFromMetrics(metrics);
+  const prior = [...(input.previousWeeks ?? []), ...(input.previous ? [input.previous] : [])]
+    .filter((p): p is Pick<WeeklyAnalytics, "weekId" | "metrics"> =>
+      typeof p.weekId === "string" && p.weekId < weekId)
+    .sort((a, b) => a.weekId.localeCompare(b.weekId));
 
   const trends: WeeklyAnalytics["trends"] = {};
   for (const m of metrics) {
-    const prev = previous?.metrics.find((p) => p.metricKey === m.metricKey);
-    if (!prev || !isAggregateVisible(prev.responseCount, minResponses)) continue;
-    const change = round(m.average - prev.average);
-    trends[m.metricKey] = { change, direction: classifyTrend(change) };
+    // Newest earlier week where this metric itself was privacy-visible.
+    for (const week of [...prior].reverse()) {
+      const prev = week.metrics.find((p) => p.metricKey === m.metricKey);
+      if (!prev || !isAggregateVisible(prev.responseCount, minResponses)) continue;
+      const gap = weekGap(week.weekId, weekId);
+      if (gap === null || gap < 1) break;
+      const change = round(m.average - prev.average);
+      trends[m.metricKey] = {
+        change, direction: classifyTrend(change), previousWeekId: week.weekId, gapWeeks: gap,
+      };
+      break;
+    }
   }
 
-  return { ...base, overallSatisfaction: overall, metrics, trends, belowThreshold: false };
+  return {
+    ...base,
+    overallSatisfaction: overall.value,
+    overallResponseCount: overall.responseCount,
+    metrics,
+    choiceResults,
+    trends,
+    belowThreshold: false,
+  };
 }
 
 /**

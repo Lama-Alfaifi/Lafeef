@@ -9,7 +9,7 @@ export default function PresidentAnnouncementsPage() {
   const { t } = useI18n();
   return (
     <>
-      <PageHeader title={t("nav.announcements")} description={t("ann.pageDesc")} />
+      <PageHeader eyebrow={t("role.president")} title={t("nav.announcements")} description={t("ann.pageDesc")} />
       <ClubGate>{(club) => <AnnouncementsManager clubId={club.id} />}</ClubGate>
     </>
   );

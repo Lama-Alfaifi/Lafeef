@@ -63,25 +63,26 @@ function Hours({ clubId }: { clubId: string }) {
         rowKey={(e) => e.id}
         emptyTitle={t("hrs.empty.title")}
         emptyDescription={t("hrs.empty.desc")}
+        caption={t("hrs.title")}
         columns={[
-          { header: t("hrs.col.event"), cell: (e) => <span dir="auto" className="font-medium">{e.title}</span> },
+          { header: t("hrs.col.event"), cell: (e) => <span dir="auto" className="break-words font-medium">{e.title}</span> },
           { header: t("hrs.col.date"), cell: (e) => formatDate(e.startsAt) },
-          { header: t("hrs.col.attended"), cell: (e) => data?.stats[e.id]?.attended ?? 0 },
+          { header: t("hrs.col.attended"), cell: (e) => <span className="tabular-nums">{data?.stats[e.id]?.attended ?? 0}</span> },
           {
             header: t("hrs.col.hours"),
             cell: (e) => (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Input
                   dir="ltr"
                   inputMode="decimal"
-                  className="w-24"
+                  className="min-h-11 w-24 tabular-nums"
                   value={shown(e)}
                   placeholder={t("hrs.placeholder")}
                   aria-label={t("hrs.inputAria", { title: e.title })}
                   onChange={(ev) => setDraft((d) => ({ ...d, [e.id]: ev.target.value }))}
                 />
                 <Button size="sm" disabled={!dirty(e)} loading={busy === e.id} onClick={() => save(e)}>{t("common.save")}</Button>
-                {e.hours === undefined && !dirty(e) && <Badge>{t("hrs.notSet")}</Badge>}
+                {e.hours === undefined && !dirty(e) && <Badge tone="yellow">{t("hrs.notSet")}</Badge>}
               </div>
             ),
           },
@@ -96,7 +97,7 @@ export default function Page() {
   const { t } = useI18n();
   return (
     <>
-      <PageHeader title={t("hrs.title")} description={t("hrs.desc")} />
+      <PageHeader eyebrow={t("role.president")} title={t("hrs.title")} description={t("hrs.desc")} />
       <ClubGate>{(club) => <Hours clubId={club.id} />}</ClubGate>
     </>
   );

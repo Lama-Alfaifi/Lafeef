@@ -70,7 +70,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-ink-900/50 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-pine-900/60 backdrop-blur-[2px] sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -80,14 +80,14 @@ export function Modal({
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
-        className={cn("max-h-[90dvh] w-full animate-slide-up overflow-y-auto rounded-t-3xl border-2 border-white bg-cream-50 p-6 shadow-pop focus:outline-none sm:rounded-3xl", SIZES[size])}
+        className={cn("max-h-[90dvh] w-full animate-slide-up overflow-y-auto rounded-t-panel border border-line bg-surface p-6 shadow-pop focus:outline-none sm:rounded-panel", SIZES[size])}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 id={titleId} className="font-display text-xl font-black text-ink-900">{title}</h2>
-            {description && <p id={descId} className="mt-1 text-sm text-slate-500">{description}</p>}
+            <h2 id={titleId} className="text-xl font-bold text-ink-900">{title}</h2>
+            {description && <p id={descId} className="mt-1 text-sm leading-relaxed text-muted">{description}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label={t("ui.close")} className="-m-1 rounded-lg p-2.5 text-slate-500 hover:bg-brand-50">
+          <button type="button" onClick={onClose} aria-label={t("ui.close")} className="-m-1 flex min-h-11 min-w-11 items-center justify-center rounded-control text-muted hover:bg-faint hover:text-ink-900">
             <XIcon />
           </button>
         </div>

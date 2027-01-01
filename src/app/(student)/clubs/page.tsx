@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { EmptyState } from "@/components/ui/States";
+import { FilterBar } from "@/components/ui/FilterBar";
 import { useAsync } from "@/hooks/useAsync";
 import { usePagination } from "@/hooks/usePagination";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -43,7 +44,7 @@ export default function ExploreClubsPage() {
   return (
     <>
       <PageHeader title={t("cl.title")} description={t("cl.desc")} />
-      <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_200px_180px]">
+      <FilterBar label={t("cl.searchLabel")}>
         <SearchInput value={query} onChange={setQuery} label={t("cl.searchLabel")} placeholder={t("cl.searchPh")} />
         <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label={t("cl.filterCat")}>
           <option value="">{t("cl.allCats")}</option>
@@ -53,16 +54,17 @@ export default function ExploreClubsPage() {
           <option value="name">{t("cl.sortName")}</option>
           <option value="newest">{t("cl.sortNewest")}</option>
         </Select>
-      </div>
+      </FilterBar>
       <AsyncView loading={loading} error={error} onRetry={reload} rows={4}>
         {data && (
           <>
-            <p className="mb-3 text-sm text-slate-500" aria-live="polite">
+            <p className="mb-3 flex flex-wrap items-center gap-2 text-sm font-medium text-muted" aria-live="polite">
               {pluralize(locale, filtered.length, PLURALS.clubs)}
               {filtering && <Button variant="ghost" size="sm" className="ms-2" onClick={clear}>{t("cl.clear")}</Button>}
             </p>
             {filtered.length === 0 ? (
               <EmptyState
+                variant={filtering ? "no-results" : "no-data"}
                 title={t("cl.none.title")}
                 description={data.clubs.length ? t("cl.none.try") : t("cl.none.empty")}
                 action={filtering ? <Button variant="secondary" size="sm" onClick={clear}>{t("cl.clear")}</Button> : undefined}
@@ -75,7 +77,7 @@ export default function ExploreClubsPage() {
                 <Pagination page={pager.page} pageCount={pager.pageCount} onChange={pager.setPage} label={t("cl.pages")} />
               </>
             )}
-            <p className="mt-6 text-center text-sm text-slate-500">{t("cl.looking")} <Link className="text-brand-600 hover:underline" href="/my-clubs">{t("nav.myClubs")}</Link></p>
+            <p className="mt-8 border-t border-line pt-5 text-center text-sm text-muted">{t("cl.looking")} <Link className="font-bold text-pine-700 underline-offset-4 hover:underline" href="/my-clubs">{t("nav.myClubs")}</Link></p>
           </>
         )}
       </AsyncView>

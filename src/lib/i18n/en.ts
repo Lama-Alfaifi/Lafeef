@@ -26,6 +26,7 @@ export const baseEn = {
   "common.notifications": "Notifications",
   "common.noNotifications": "You're all caught up.",
   "common.markAllRead": "Mark all as read",
+  "common.loadMore": "Load more",
   "common.tryAgain": "Try again",
   "common.skip": "Skip to content",
   "common.homeAria": "Lafeef home",
@@ -72,6 +73,8 @@ export const baseEn = {
   "shell.unread": "{n} unread",
   "shell.notificationsAria": "Notifications",
   "shell.notificationsAriaUnread": "Notifications, {n} unread",
+  "shell.workspace": "Your workspace",
+  "landing.eyebrow": "University clubs · one shared ledger",
 
   "landing.sections": "Sections",
   "landing.nav.numbers": "Numbers",

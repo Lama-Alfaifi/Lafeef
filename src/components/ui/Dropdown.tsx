@@ -7,7 +7,7 @@ import { cn } from "@/utils/format";
 export interface DropdownItem { label: string; onSelect?: () => void; href?: string; danger?: boolean; disabled?: boolean }
 
 const itemClass = (danger?: boolean) =>
-  cn("block w-full rounded-xl px-3 py-2 text-start text-sm font-medium", danger ? "text-coral-700 hover:bg-coral-50" : "text-ink-800 hover:bg-brand-50", "aria-disabled:pointer-events-none aria-disabled:opacity-50");
+  cn("flex min-h-11 w-full items-center rounded-control px-3 py-2 text-start text-sm font-medium", danger ? "text-clay-700 hover:bg-clay-50" : "text-ink-800 hover:bg-faint", "aria-disabled:pointer-events-none aria-disabled:opacity-50");
 
 /**
  * Menu button. Keyboard: Enter/Space/ArrowDown opens, Arrow keys move, Home/End jump, Esc closes
@@ -55,7 +55,7 @@ export function Dropdown({ label, trigger, items, align = "end" }: { label: stri
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); } }}
-        className="flex items-center gap-2 rounded-full bg-white p-1 pe-3 shadow-card transition hover:bg-brand-50"
+        className="flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface p-1 pe-3 shadow-card transition duration-fast hover:border-brass-400 hover:bg-faint"
       >
         {trigger}
       </button>
@@ -65,7 +65,7 @@ export function Dropdown({ label, trigger, items, align = "end" }: { label: stri
           role="menu"
           aria-label={label}
           onKeyDown={onMenuKey}
-          className={cn("absolute z-40 mt-2 min-w-48 animate-pop rounded-2xl border-2 border-white bg-white p-1.5 shadow-pop", align === "end" ? "end-0" : "start-0")}
+          className={cn("absolute z-40 mt-2 min-w-48 animate-pop rounded-card border border-line bg-surface p-1.5 shadow-pop", align === "end" ? "end-0" : "start-0")}
         >
           {items.map((it) =>
             it.href && !it.disabled ? (

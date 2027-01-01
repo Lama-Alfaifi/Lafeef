@@ -10,7 +10,8 @@ import { TrendChart } from "@/components/features/TrendChart";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { Card, StatCard } from "@/components/ui/Card";
+import { StatCard, StatGrid } from "@/components/ui/Card";
+import { SectionCard, SectionHeading } from "@/components/ui/Section";
 import { DataTable } from "@/components/ui/DataTable";
 import { Select } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
@@ -24,6 +25,8 @@ import { getClubEventAttendance } from "@/services/attendance";
 import { listClubEvents } from "@/services/clubItems";
 import { listClubAnalytics } from "@/services/insights";
 import { formatPercent, formatScore } from "@/utils/format";
+import { analyticsFreshness } from "@/utils/dates";
+import { sanitizeAnalytics } from "@/lib/privacy/policy";
 import {
   extremes,
   metricCards,
@@ -32,6 +35,7 @@ import {
 } from "@/utils/metricView";
 import { ExportReportButton } from "@/components/features/ExportReportButton";
 import type { Club } from "@/types";
+import { CHART_COLORS } from "@/utils/accent";
 
 function Analytics({ club }: { club: Club }) {
   const clubId = club.id;
@@ -106,23 +110,25 @@ function Analytics({ club }: { club: Club }) {
           );
 
           const dist = distMetric ? ratingDistribution(distMetric) : [];
-          const satisfactionDelta = latest
-            ? latest.trends["overall_satisfaction"]?.change
-            : undefined;
+          const satisfactionTrend = latest?.trends["overall_satisfaction"];
+          const satisfactionDelta = satisfactionTrend?.change;
+          const stale = analyticsFreshness(latestAny.weekId).stale;
+          const choiceResults = latest ? sanitizeAnalytics(latest).choiceResults ?? [] : [];
 
           return (
             <div className="space-y-6">
+              {stale && (
+                <Alert tone="warning" title={t("an.stale", { week: latestAny.weekId })} />
+              )}
+              <div className="flex justify-end">
+                <ExportReportButton
+                  clubId={club.id}
+                  clubName={club.name}
+                  analytics={data}
+                  attendance={att}
+                />
+              </div>
               {latestAny.belowThreshold && (
-                <>
-                  <div className="flex justify-end">
-                    <ExportReportButton
-                      clubId={club.id}
-                      clubName={club.name}
-                      analytics={data}
-                      attendance={att}
-                    />
-                  </div>
-
                   <Alert
                     tone="warning"
                     title={t("an.hidden.title", {
@@ -137,10 +143,12 @@ function Analytics({ club }: { club: Club }) {
                       ),
                     })}
                   </Alert>
-                </>
+              )}
+              {ready.length === 0 && (
+                <EmptyState variant="below-threshold" title={t("privacy.below.title")} description={t("privacy.below.desc")} />
               )}
 
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <StatGrid>
                 <StatCard
                   label={t("an.stat.participation")}
                   value={formatPercent(latestAny.responseRate)}
@@ -156,11 +164,11 @@ function Analytics({ club }: { club: Club }) {
                   hint={
                     satisfactionDelta === undefined
                       ? latest?.weekId
-                      : t("dash.hint.delta", {
+                      : `${t("dash.hint.delta", {
                           delta: `${
                             satisfactionDelta >= 0 ? "+" : ""
                           }${satisfactionDelta.toFixed(1)}`,
-                        })
+                        })}${satisfactionTrend ? ` · ${t("ins.vsWeek", { week: satisfactionTrend.previousWeekId })}` : ""} · ${latest?.weekId}`
                   }
                 />
 
@@ -178,10 +186,10 @@ function Analytics({ club }: { club: Club }) {
                     (strongest ? t("an.hint.onlyOne") : undefined)
                   }
                 />
-              </div>
+              </StatGrid>
 
               {att && att.rate !== null && (
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <StatGrid>
                   <StatCard
                     label={t("an.stat.attendance")}
                     value={formatPercent(att.rate)}
@@ -195,18 +203,36 @@ function Analytics({ club }: { club: Club }) {
                       ),
                     })}
                   />
-                </div>
+                </StatGrid>
               )}
 
               {cards.length > 0 && (
-                <section aria-labelledby="metrics-heading">
-                  <h2 id="metrics-heading" className="mb-3 font-semibold">
-                    {t("an.metrics", { week: latest!.weekId })}
-                  </h2>
+                <section>
+                  <SectionHeading title={t("an.metrics", { week: latest!.weekId })} />
 
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {cards.map((c) => (
                       <MetricCard key={c.metricKey} card={c} />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {choiceResults.length > 0 && latest && (
+                <section>
+                  <SectionHeading title={t("an.choices", { week: latest.weekId })} />
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    {choiceResults.map((c) => (
+                      <ChartCard key={c.questionId} title={c.label}>
+                        <SimpleBarChart
+                          rows={c.options.map((o) => ({
+                            name: `${o.option ?? t("an.choiceSuppressed")} (${o.percent}%)`,
+                            value: o.count,
+                          }))}
+                          label={t("an.responsesLabel")}
+                          color={CHART_COLORS[1]}
+                        />
+                      </ChartCard>
                     ))}
                   </div>
                 </section>
@@ -226,7 +252,7 @@ function Analytics({ club }: { club: Club }) {
                       {
                         key: "participation",
                         label: t("dash.series.participation"),
-                        color: "#059669",
+                        color: CHART_COLORS[1],
                       },
                     ]}
                     max={100}
@@ -254,18 +280,19 @@ function Analytics({ club }: { club: Club }) {
               </div>
 
               {keys.length > 0 && (
-                <Card>
-                  <h2 className="mb-2 font-semibold">{t("an.trends")}</h2>
-
-                  <div className="mb-3 flex flex-wrap gap-2">
+                <SectionCard title={t("an.trends")}>
+                  <fieldset className="mb-3">
+                    <legend className="sr-only">{t("an.trends")}</legend>
+                    <div className="flex flex-wrap gap-2">
                     {keys.map((k) => (
                       <label
                         key={k}
                         dir="auto"
-                        className="flex min-h-9 items-center gap-2 rounded-full border border-brand-100 px-3 py-1.5 text-xs"
+                        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-800 has-[:checked]:border-pine-300 has-[:checked]:bg-pine-50"
                       >
                         <input
                           type="checkbox"
+                          className="h-5 w-5 shrink-0 accent-pine-700"
                           checked={active.includes(k)}
                           onChange={(e) =>
                             setPicked(
@@ -278,7 +305,8 @@ function Analytics({ club }: { club: Club }) {
                         {labels.get(k)}
                       </label>
                     ))}
-                  </div>
+                    </div>
+                  </fieldset>
 
                   <TrendChart
                     rows={trendRows}
@@ -288,7 +316,7 @@ function Analytics({ club }: { club: Club }) {
                     }))}
                     height={300}
                   />
-                </Card>
+                </SectionCard>
               )}
 
               {distMetric && (
@@ -321,25 +349,25 @@ function Analytics({ club }: { club: Club }) {
                       value: r.count,
                     }))}
                     label={t("an.responsesLabel")}
-                    color="#7c3aed"
+                    color={CHART_COLORS[5]}
                   />
                 </ChartCard>
               )}
 
               <section>
-                <h2 className="mb-2 font-semibold">{t("an.weekly")}</h2>
-
+                <SectionHeading title={t("an.weekly")} />
                 <DataTable
+                  caption={t("an.weekly")}
                   rows={pager.items}
                   rowKey={(a) => a.id}
                   columns={[
                     {
                       header: t("an.col.week"),
-                      cell: (a) => a.weekId,
+                      cell: (a) => <span dir="ltr" className="font-medium tabular-nums">{a.weekId}</span>,
                     },
                     {
                       header: t("an.col.responses"),
-                      cell: (a) => `${a.responseCount} / ${a.eligibleMembers}`,
+                      cell: (a) => <span dir="ltr" className="tabular-nums">{a.responseCount} / {a.eligibleMembers}</span>,
                     },
                     {
                       header: t("an.col.participation"),
@@ -349,7 +377,7 @@ function Analytics({ club }: { club: Club }) {
                       header: t("an.col.satisfaction"),
                       cell: (a) =>
                         a.belowThreshold ? (
-                          <Badge>{t("an.below")}</Badge>
+                          <Badge tone="yellow">{t("an.below")}</Badge>
                         ) : (
                           formatScore(a.overallSatisfaction)
                         ),
@@ -365,7 +393,7 @@ function Analytics({ club }: { club: Club }) {
                 />
               </section>
 
-              <p className="text-xs text-slate-500">{t("an.footnote")}</p>
+              <p className="text-xs leading-relaxed text-muted">{t("an.footnote")}</p>
             </div>
           );
         })()
@@ -380,6 +408,7 @@ export default function Page() {
   return (
     <>
       <PageHeader
+        eyebrow={t("role.president")}
         title={t("nav.analytics")}
         description={t("an.desc")}
       />

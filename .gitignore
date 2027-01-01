@@ -1,6 +1,29 @@
 node_modules
 .next
-.env
-.env.local
+out
+build
+coverage
+.vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# Environment and secrets (keep the template)
+.env
+.env.*
+!.env.example
+
+# Firebase / service accounts / emulator state
+*firebase-adminsdk*.json
+service-account*.json
+serviceAccount*.json
+.firebase
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*.log
+
+# Local tooling
+.DS_Store
+coverage/
+playwright-report/
+test-results/

@@ -1,4 +1,6 @@
 import { measureImprovement } from "@/lib/analytics";
+import { sanitizeAnalytics } from "@/lib/privacy/policy";
+import { addWeeksToWeekId, getIsoWeekId } from "@/utils/dates";
 import type { Recommendation, RecommendationStatus, TrendDirection, WeeklyAnalytics } from "@/types";
 import type { AiLanguage } from "@/lib/ai/language";
 
@@ -33,26 +35,73 @@ export function filterRecommendations(recs: readonly Recommendation[], filter: R
 
 export type Improvement =
   | { kind: "not_applicable" }
-  | { kind: "waiting"; valueAtCompletion: number }
+  | { kind: "waiting"; valueAtCompletion: number; baseline: number; measurementWeekId?: string; deadlineWeekId?: string }
+  | { kind: "expired"; baseline: number; deadlineWeekId: string }
   | { kind: "measured"; baseline: number; current: number; change: number; direction: TrendDirection; label: string; weekId: string };
 
+/** Frozen measurement window; legacy rows derive it from their creation week. */
+export function measurementWindow(rec: Recommendation): {
+  baselineWeekId?: string; measurementWeekId: string; deadlineWeekId: string;
+} {
+  if (rec.measurementWeekId && rec.measurementDeadlineWeekId) {
+    return {
+      baselineWeekId: rec.baselineWeekId,
+      measurementWeekId: rec.measurementWeekId,
+      deadlineWeekId: rec.measurementDeadlineWeekId,
+    };
+  }
+  const createdWeek = getIsoWeekId(new Date(rec.createdAt));
+  return {
+    baselineWeekId: rec.baselineWeekId ?? createdWeek,
+    measurementWeekId: addWeeksToWeekId(createdWeek, 2),
+    deadlineWeekId: addWeeksToWeekId(createdWeek, 4),
+  };
+}
+
 /**
- * Before/after comparison for a completed recommendation, using only stored numbers.
- * "After" = the newest week later than the completion week that has a visible value for the metric.
- * The label is correlational by construction (see measureImprovement), never causal.
+ * Before/after comparison inside the frozen measurement window only.
+ * Baseline is the value frozen at creation; the outcome is the first
+ * privacy-visible week at/after the measurement week, no later than the
+ * deadline, and after completion. Later weeks never move the result.
+ * Wording is correlational, never causal.
  */
 export function improvementFor(rec: Recommendation, analytics: readonly WeeklyAnalytics[]): Improvement {
-  if (rec.status !== "completed" || rec.valueAtCompletion === undefined || !rec.metricKey || !rec.completedWeekId) return { kind: "not_applicable" };
-  const completedWeek = rec.completedWeekId;
+  const baseline = rec.baselineValue ?? rec.valueAtCompletion;
+  if (rec.status !== "completed" || baseline === undefined || baseline === null || !rec.metricKey || !rec.completedWeekId) {
+    return { kind: "not_applicable" };
+  }
+  const window = measurementWindow(rec);
+  if (rec.measuredValue !== undefined && rec.measuredWeekId) {
+    const r = measureImprovement(baseline, rec.measuredValue);
+    return { kind: "measured", baseline, current: rec.measuredValue, change: r.change, direction: r.direction, label: r.label, weekId: rec.measuredWeekId };
+  }
   const metricKey = rec.metricKey;
-  const after = [...analytics]
+  const candidate = [...analytics]
     .sort((a, b) => a.weekId.localeCompare(b.weekId))
-    .filter((a) => !a.belowThreshold && a.weekId > completedWeek && a.metrics.some((m) => m.metricKey === metricKey))
-    .at(-1);
-  const current = after?.metrics.find((m) => m.metricKey === metricKey);
-  if (!after || !current) return { kind: "waiting", valueAtCompletion: rec.valueAtCompletion };
-  const r = measureImprovement(rec.valueAtCompletion, current.average);
-  return { kind: "measured", baseline: r.baseline, current: r.current, change: r.change, direction: r.direction, label: r.label, weekId: after.weekId };
+    .map((a) => sanitizeAnalytics(a))
+    .find((a) => !a.belowThreshold
+      && a.weekId >= window.measurementWeekId
+      && a.weekId <= window.deadlineWeekId
+      && a.weekId > rec.completedWeekId!
+      && a.metrics.some((m) => m.metricKey === metricKey));
+  const current = candidate?.metrics.find((m) => m.metricKey === metricKey);
+  if (candidate && current) {
+    const r = measureImprovement(baseline, current.average);
+    return { kind: "measured", baseline, current: current.average, change: r.change, direction: r.direction, label: r.label, weekId: candidate.weekId };
+  }
+  const latestWeek = [...analytics].map((a) => a.weekId).sort().at(-1);
+  if (rec.measurementStatus === "expired"
+    || rec.completedWeekId > window.deadlineWeekId
+    || (latestWeek !== undefined && latestWeek > window.deadlineWeekId)) {
+    return { kind: "expired", baseline, deadlineWeekId: window.deadlineWeekId };
+  }
+  return {
+    kind: "waiting",
+    valueAtCompletion: rec.valueAtCompletion ?? baseline,
+    baseline,
+    measurementWeekId: window.measurementWeekId,
+    deadlineWeekId: window.deadlineWeekId,
+  };
 }
 
 export interface ImprovementSummary { measured: number; increased: number; stable: number; decreased: number; waiting: number }

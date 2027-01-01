@@ -3,7 +3,7 @@
 import { AsyncView } from "@/components/features/AsyncView";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatusBadge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
+import { SectionCard, SectionHeading } from "@/components/ui/Section";
 import { DataTable } from "@/components/ui/DataTable";
 import { useAsync } from "@/hooks/useAsync";
 import { useI18n } from "@/lib/i18n/I18nProvider";
@@ -13,7 +13,7 @@ import { listUsers } from "@/services/users";
 import { formatDate } from "@/utils/format";
 
 function Code({ children }: { children: React.ReactNode }) {
-  return <code dir="ltr" className="rounded bg-mist-100 px-1">{children}</code>;
+  return <code dir="ltr" className="break-all rounded-control border border-line bg-faint px-1.5 py-0.5 text-xs">{children}</code>;
 }
 
 export default function AdminSettingsPage() {
@@ -25,11 +25,11 @@ export default function AdminSettingsPage() {
 
   return (
     <>
-      <PageHeader title={t("as.title")} description={t("as.desc")} />
+      <PageHeader eyebrow={t("role.admin")} title={t("as.title")} description={t("as.desc")} />
       <AsyncView loading={loading} error={error} onRetry={reload}>
-        <h2 className="mb-2 font-semibold">{t("as.assignments")}</h2>
+        <SectionHeading title={t("as.assignments")} />
         <DataTable
-          rows={data?.assignments ?? []} rowKey={(a) => a.id} emptyTitle={t("as.empty")}
+          rows={data?.assignments ?? []} rowKey={(a) => a.id} caption={t("as.assignments")} emptyTitle={t("as.empty")}
           columns={[
             { header: t("as.col.club"), cell: (a) => <span dir="auto">{data!.clubs.get(a.clubId) ?? t("ad.unknown")}</span> },
             { header: t("as.col.nominee"), cell: (a) => <span dir="auto">{data!.users.get(a.userId) ?? t("ad.unknown")}</span> },
@@ -38,12 +38,13 @@ export default function AdminSettingsPage() {
           ]}
         />
       </AsyncView>
-      <Card className="mt-8 max-w-2xl space-y-2 text-sm text-ink-700">
-        <h2 className="font-semibold text-ink-900">{t("as.notes")}</h2>
+      <SectionCard title={t("as.notes")} className="mt-8 max-w-2xl">
+        <div className="space-y-2 text-sm leading-relaxed text-ink-800">
         <p>{t("as.n1.pre")}<Code>vercel.json</Code>{t("as.n1.post")}</p>
         <p>{t("as.n2.pre")}<Code>MIN_RESPONSES_THRESHOLD</Code>{t("as.n2.post")}</p>
         <p>{t("as.n3.pre")}<Code>node --env-file=.env.local scripts/set-admin.mjs email</Code>{t("as.n3.post")}</p>
-      </Card>
+        </div>
+      </SectionCard>
     </>
   );
 }

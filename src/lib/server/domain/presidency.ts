@@ -2,7 +2,8 @@ import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
 import type { Caller } from "../auth";
 import { HttpError } from "../http";
-import { adminUserIds, safeNotify } from "../notify";
+import { queueNotificationsTx, safeProcessNotifications } from "../notify";
+import { assertValidDoc, assignmentSchema, clubSchema } from "@/lib/data/schemas";
 
 export const NOMINATION_TTL_MS = 7 * 24 * 60 * 60_000;
 export const nominationExpiresAt = (assignment: { createdAt?: number; expiresAt?: number }) =>
@@ -11,7 +12,7 @@ export const nominationExpiresAt = (assignment: { createdAt?: number; expiresAt?
 async function assertNomineeEligible(tx: FirebaseFirestore.Transaction, db: Firestore, userId: string, clubId: string) {
   const [userSnap, presidencies] = await Promise.all([
     tx.get(db.doc(`users/${userId}`)),
-    tx.get(db.collection("clubs").where("presidentId", "==", userId)),
+    tx.get(db.collection("clubs").where("presidentId", "==", userId).limit(2)),
   ]);
   if (!userSnap.exists) throw new HttpError(404, "User not found");
   if (userSnap.data()!.role !== "student") throw new HttpError(409, "Only students can be assigned as president");
@@ -33,28 +34,31 @@ export async function createNomination(
     const clubRef = db.doc(`clubs/${input.clubId}`);
     const [clubSnap, pending] = await Promise.all([
       tx.get(clubRef),
-      tx.get(db.collection("president_assignments").where("clubId", "==", input.clubId).where("status", "==", "pending")),
+      tx.get(db.collection("president_assignments").where("clubId", "==", input.clubId).where("status", "==", "pending").limit(100)),
     ]);
     if (!clubSnap.exists) throw new HttpError(404, "Club not found");
     if (clubSnap.data()!.status !== "active") throw new HttpError(409, "This club is not active");
     await assertNomineeEligible(tx, db, input.userId, input.clubId);
+    const queued = await queueNotificationsTx(tx, db, input.userId, {
+      type: "president_assignment",
+      title: "President assignment",
+      body: `You have been nominated as president of ${String(clubSnap.data()!.name ?? "")}. Open your notifications to accept or decline.`,
+      link: "/notifications",
+    }, { dedupeKey: `president-assignment-${assignmentRef.id}`, now });
     pending.docs.forEach((d) => tx.update(d.ref, { status: "cancelled", respondedAt: now }));
-    tx.set(assignmentRef, {
+    const assignmentDoc = {
       clubId: input.clubId,
       userId: input.userId,
       assignedBy: input.admin.uid,
       status: "pending",
       createdAt: now,
       expiresAt: now + NOMINATION_TTL_MS,
-    });
-    return { clubName: String(clubSnap.data()!.name ?? "") };
+    };
+    assertValidDoc("president_assignments", assignmentSchema, assignmentRef.id, assignmentDoc);
+    tx.set(assignmentRef, assignmentDoc);
+    return queued;
   });
-  await safeNotify(input.userId, {
-    type: "president_assignment",
-    title: "President assignment",
-    body: `You have been nominated as president of ${result.clubName}. Open your notifications to accept or decline.`,
-    link: "/notifications",
-  }, { db, now, dedupeKey: `president-assignment-${assignmentRef.id}` });
+  await safeProcessNotifications(db, { now, ids: result });
   return { id: assignmentRef.id };
 }
 
@@ -65,30 +69,36 @@ export async function createClubWithNomination(
   const now = input.now ?? Date.now();
   const clubRef = db.collection("clubs").doc();
   const assignmentRef = input.presidentId ? db.collection("president_assignments").doc() : null;
-  await db.runTransaction(async (tx) => {
+  const queued = await db.runTransaction(async (tx) => {
     const categorySnap = await tx.get(db.doc(`categories/${input.categoryId}`));
     if (!categorySnap.exists) throw new HttpError(400, "Choose an existing category");
     if (input.presidentId) await assertNomineeEligible(tx, db, input.presidentId, clubRef.id);
-    tx.set(clubRef, { ...input.club, presidentId: null, createdAt: now, updatedAt: now });
+    const queuedIds = input.presidentId && assignmentRef
+      ? await queueNotificationsTx(tx, db, input.presidentId, {
+          type: "president_assignment",
+          title: "President assignment",
+          body: `You have been nominated as president of ${String(input.club.name ?? "a club")}. Open your notifications to accept or decline.`,
+          link: "/notifications",
+        }, { dedupeKey: `president-assignment-${assignmentRef.id}`, now })
+      : [];
+    const clubDoc = { ...input.club, presidentId: null, createdAt: now, updatedAt: now };
+    assertValidDoc("clubs", clubSchema, clubRef.id, clubDoc);
+    tx.set(clubRef, clubDoc);
     if (input.presidentId && assignmentRef) {
-      tx.set(assignmentRef, {
+      const assignmentDoc = {
         clubId: clubRef.id,
         userId: input.presidentId,
         assignedBy: input.admin.uid,
         status: "pending",
         createdAt: now,
         expiresAt: now + NOMINATION_TTL_MS,
-      });
+      };
+      assertValidDoc("president_assignments", assignmentSchema, assignmentRef.id, assignmentDoc);
+      tx.set(assignmentRef, assignmentDoc);
     }
+    return queuedIds;
   });
-  if (input.presidentId && assignmentRef) {
-    await safeNotify(input.presidentId, {
-      type: "president_assignment",
-      title: "President assignment",
-      body: `You have been nominated as president of ${String(input.club.name ?? "a club")}. Open your notifications to accept or decline.`,
-      link: "/notifications",
-    }, { db, now, dedupeKey: `president-assignment-${assignmentRef.id}` });
-  }
+  await safeProcessNotifications(db, { now, ids: queued });
   return { id: clubRef.id };
 }
 
@@ -106,7 +116,7 @@ export async function respondToNomination(
     if (assignment.status !== "pending") throw new HttpError(409, "This assignment was already handled");
     if (nominationExpiresAt(assignment) <= now) {
       tx.update(assignmentRef, { status: "expired", respondedAt: now });
-      return { expired: true as const, clubName: "", assignedBy: String(assignment.assignedBy ?? ""), previous: null as string | null };
+      return { expired: true as const, queued: [] as string[] };
     }
 
     const clubRef = db.doc(`clubs/${assignment.clubId}`);
@@ -114,7 +124,7 @@ export async function respondToNomination(
     const [clubSnap, callerSnap, callerPresidencies] = await Promise.all([
       tx.get(clubRef),
       tx.get(callerRef),
-      tx.get(db.collection("clubs").where("presidentId", "==", input.caller.uid)),
+      tx.get(db.collection("clubs").where("presidentId", "==", input.caller.uid).limit(2)),
     ]);
     if (!clubSnap.exists) throw new HttpError(404, "Club not found");
     const club = clubSnap.data()!;
@@ -125,7 +135,7 @@ export async function respondToNomination(
     if (input.accept && previous && previous !== input.caller.uid) {
       const [prevUser, prevClubs] = await Promise.all([
         tx.get(db.doc(`users/${previous}`)),
-        tx.get(db.collection("clubs").where("presidentId", "==", previous)),
+        tx.get(db.collection("clubs").where("presidentId", "==", previous).limit(2)),
       ]);
       previousSnap = prevUser;
       previousStillPresident = prevClubs.docs.some((d) => d.id !== clubSnap.id);
@@ -142,6 +152,23 @@ export async function respondToNomination(
       if (previous === input.caller.uid) throw new HttpError(409, "You are already the president");
     }
 
+    const adminSnap = await tx.get(db.collection("users").where("role", "==", "admin").limit(100));
+    const admins = [...new Set([String(assignment.assignedBy ?? ""), ...adminSnap.docs.map((d) => d.id)])].filter(Boolean);
+    const clubName = String(club.name ?? "");
+    const queued = [
+      ...await queueNotificationsTx(tx, db, admins, {
+        type: input.accept ? "president_accepted" : "president_declined",
+        title: input.accept ? "President assignment accepted" : "President assignment declined",
+        body: `${input.caller.name} ${input.accept ? "accepted" : "declined"} the president role of ${clubName}.`,
+        link: "/admin/clubs",
+      }, { dedupeKey: `president-response-${input.assignmentId}`, now }),
+      ...(input.accept && previous && previous !== input.caller.uid
+        ? await queueNotificationsTx(tx, db, previous, {
+            type: "president_replaced", title: "Club presidency changed",
+            body: `You are no longer president of ${clubName}.`,
+          }, { dedupeKey: `president-replaced-${input.assignmentId}`, now })
+        : []),
+    ];
     tx.update(assignmentRef, { status: input.accept ? "accepted" : "declined", respondedAt: now });
     if (input.accept) {
       tx.update(clubRef, { presidentId: input.caller.uid, updatedAt: now });
@@ -150,27 +177,10 @@ export async function respondToNomination(
         tx.update(db.doc(`users/${previous}`), { role: "student" });
       }
     }
-    return {
-      expired: false as const,
-      clubName: String(club.name ?? ""),
-      assignedBy: String(assignment.assignedBy ?? ""),
-      previous,
-    };
+    return { expired: false as const, queued };
   });
 
   if (result.expired) throw new HttpError(410, "This assignment has expired");
-
-  const admins = [...new Set([result.assignedBy, ...(await adminUserIds(db))])].filter(Boolean);
-  await safeNotify(admins, {
-    type: input.accept ? "president_accepted" : "president_declined",
-    title: input.accept ? "President assignment accepted" : "President assignment declined",
-    body: `${input.caller.name} ${input.accept ? "accepted" : "declined"} the president role of ${result.clubName}.`,
-    link: "/admin/clubs",
-  }, { db, now, dedupeKey: `president-response-${input.assignmentId}` });
-  if (input.accept && result.previous && result.previous !== input.caller.uid) {
-    await safeNotify(result.previous, {
-      type: "president_replaced", title: "Club presidency changed", body: `You are no longer president of ${result.clubName}.`,
-    }, { db, now, dedupeKey: `president-replaced-${input.assignmentId}` });
-  }
+  await safeProcessNotifications(db, { now, ids: result.queued });
   return { ok: true as const, role: input.accept ? "president" as const : input.caller.role };
 }

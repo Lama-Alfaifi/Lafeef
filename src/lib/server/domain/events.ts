@@ -7,18 +7,20 @@ import { FieldValue } from "firebase-admin/firestore";
 import type { ArchiveEventResultDto } from "@/lib/contracts/api";
 import type { Caller } from "../auth";
 import { HttpError } from "../http";
+import { assertValidDoc, attendanceSchema } from "@/lib/data/schemas";
+import { scanAll } from "../pagination";
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
 
 /** The caller's own RSVP/attendance event ids. Identity comes from auth, never from the client body. */
 export async function getMyEventStatus(db: Firestore, userId: string): Promise<MyEventStatusDto> {
   const [rsvps, attendance] = await Promise.all([
-    db.collection("event_rsvps").where("userId", "==", userId).get(),
-    db.collection("event_attendance").where("userId", "==", userId).get(),
+    scanAll(db.collection("event_rsvps").where("userId", "==", userId), [{ field: "createdAt" }]),
+    scanAll(db.collection("event_attendance").where("userId", "==", userId), [{ field: "checkedInAt" }]),
   ]);
   return {
-    rsvps: uniqueSorted(rsvps.docs.map((d) => String(d.data().eventId ?? ""))),
-    attended: uniqueSorted(attendance.docs.map((d) => String(d.data().eventId ?? ""))),
+    rsvps: uniqueSorted(rsvps.map((d) => String(d.data().eventId ?? ""))),
+    attended: uniqueSorted(attendance.map((d) => String(d.data().eventId ?? ""))),
   };
 }
 
@@ -92,7 +94,7 @@ export async function checkInStudent(
     const studentSnap = await tx.get(db.doc(`users/${input.studentId}`));
     const studentName = String(studentSnap.data()?.name ?? "");
     if (attendanceSnap.exists) return { ok: true, alreadyCheckedIn: true, studentName };
-    tx.set(db.doc(`event_attendance/${input.eventId}_${input.studentId}`), {
+    const attendanceDoc = {
       eventId: input.eventId,
       clubId,
       userId: input.studentId,
@@ -100,7 +102,9 @@ export async function checkInStudent(
       checkedInBy: input.caller.uid,
       hoursAwarded: validHours(event.hours) ? roundHours(event.hours) : 0,
       hoursSource: "checkin_snapshot",
-    });
+    };
+    assertValidDoc("event_attendance", attendanceSchema, `${input.eventId}_${input.studentId}`, attendanceDoc);
+    tx.set(db.doc(`event_attendance/${input.eventId}_${input.studentId}`), attendanceDoc);
     return { ok: true, alreadyCheckedIn: false, studentName };
   });
 }
@@ -130,7 +134,12 @@ export async function archiveOrDeleteEvent(
       if (!event.archivedAt) tx.update(eventRef, { archivedAt: now, archivedBy: input.caller.uid });
       return { ok: true, archived: true };
     }
-    const rsvps = await tx.get(db.collection("event_rsvps").where("eventId", "==", input.eventId));
+    // Bounded transaction: with many RSVPs, archive instead of deleting.
+    const rsvps = await tx.get(db.collection("event_rsvps").where("eventId", "==", input.eventId).limit(401));
+    if (rsvps.size > 400) {
+      if (!event.archivedAt) tx.update(eventRef, { archivedAt: now, archivedBy: input.caller.uid });
+      return { ok: true, archived: true };
+    }
     rsvps.docs.forEach((d) => tx.delete(d.ref));
     tx.delete(eventRef);
     return { ok: true, archived: false };

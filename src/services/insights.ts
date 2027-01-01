@@ -1,39 +1,58 @@
-import { collection, doc, query, updateDoc, where } from "firebase/firestore";
+import { collection, query, where } from "firebase/firestore";
+import { apiPost } from "@/lib/api";
 import { db } from "@/lib/firebase/client";
-import { listDocs } from "@/lib/firebase/helpers";
+import { collectDocs, listDocsPage } from "@/lib/firebase/helpers";
+import type { PageRequest } from "@/lib/pagination";
 import type { Insight, Recommendation, RecommendationStatus, WeeklyAnalytics } from "@/types";
 
-export async function listClubAnalytics(clubId: string): Promise<WeeklyAnalytics[]> {
-  const items = await listDocs<WeeklyAnalytics>(query(collection(db, "analytics"), where("clubId", "==", clubId)));
-  return items.sort((a, b) => a.weekId.localeCompare(b.weekId)); // oldest → newest (chart order)
-}
-export const listAllAnalytics = () => listDocs<WeeklyAnalytics>(collection(db, "analytics"));
+const WEEK_ASC = [{ field: "weekId" }];
+const CREATED_DESC = [{ field: "createdAt", direction: "desc" as const }];
 
+export const listClubAnalyticsPage = (clubId: string, req: PageRequest = {}) =>
+  listDocsPage<WeeklyAnalytics>(
+    query(collection(db, "analytics"), where("clubId", "==", clubId)), "analytics", WEEK_ASC, req,
+  );
+/** Oldest to newest (chart order), via bounded pages. */
+export const listClubAnalytics = (clubId: string) =>
+  collectDocs<WeeklyAnalytics>(
+    query(collection(db, "analytics"), where("clubId", "==", clubId)), "analytics", WEEK_ASC,
+  );
+export const listAllAnalyticsPage = (req: PageRequest = {}) =>
+  listDocsPage<WeeklyAnalytics>(collection(db, "analytics"), "analytics", WEEK_ASC, req);
+export const listAllAnalytics = () =>
+  collectDocs<WeeklyAnalytics>(collection(db, "analytics"), "analytics", WEEK_ASC);
+
+export const listClubInsightsPage = (clubId: string, req: PageRequest = {}) =>
+  listDocsPage<Insight>(
+    query(collection(db, "insights"), where("clubId", "==", clubId)), "insights", CREATED_DESC, req,
+  );
 export const listClubInsights = (clubId: string) =>
-  listDocs<Insight>(query(collection(db, "insights"), where("clubId", "==", clubId)));
-export const listAllInsights = () => listDocs<Insight>(collection(db, "insights"));
+  collectDocs<Insight>(
+    query(collection(db, "insights"), where("clubId", "==", clubId)), "insights", CREATED_DESC,
+  );
+export const listAllInsightsPage = (req: PageRequest = {}) =>
+  listDocsPage<Insight>(collection(db, "insights"), "insights", CREATED_DESC, req);
+export const listAllInsights = () =>
+  collectDocs<Insight>(collection(db, "insights"), "insights", CREATED_DESC);
 
-export async function listClubRecommendations(clubId: string): Promise<Recommendation[]> {
-  const items = await listDocs<Recommendation>(query(collection(db, "recommendations"), where("clubId", "==", clubId)));
-  return items.sort((a, b) => b.createdAt - a.createdAt);
+export const listClubRecommendationsPage = (clubId: string, req: PageRequest = {}) =>
+  listDocsPage<Recommendation>(
+    query(collection(db, "recommendations"), where("clubId", "==", clubId)),
+    "recommendations", CREATED_DESC, req,
+  );
+export const listClubRecommendations = (clubId: string) =>
+  collectDocs<Recommendation>(
+    query(collection(db, "recommendations"), where("clubId", "==", clubId)),
+    "recommendations", CREATED_DESC,
+  );
+
+/** Status change by the president; completion values are snapshotted server-side. */
+export async function setRecommendationStatus(rec: Recommendation, status: RecommendationStatus, _analytics: WeeklyAnalytics[]) {
+  void _analytics;
+  await apiPost("/api/president/recommendations/status", { recommendationId: rec.id, status });
 }
 
-/**
- * Status change by the president. On completion we snapshot the latest stored
- * metric value so later weeks can be compared against it.
- */
-export async function setRecommendationStatus(rec: Recommendation, status: RecommendationStatus, analytics: WeeklyAnalytics[]) {
-  const now = Date.now();
-  const patch: Record<string, unknown> = { status, updatedAt: now };
-  if (status === "completed") {
-    patch.completedAt = now;
-    const latest = [...analytics].reverse().find((a) => rec.metricKey && a.metrics.some((m) => m.metricKey === rec.metricKey));
-    if (latest && rec.metricKey) {
-      patch.valueAtCompletion = latest.metrics.find((m) => m.metricKey === rec.metricKey)!.average;
-      patch.completedWeekId = latest.weekId;
-    }
-  }
-  await updateDoc(doc(db, "recommendations", rec.id), patch);
-}
-
-export const listAllRecommendations = () => listDocs<Recommendation>(collection(db, "recommendations"));
+export const listAllRecommendationsPage = (req: PageRequest = {}) =>
+  listDocsPage<Recommendation>(collection(db, "recommendations"), "recommendations", CREATED_DESC, req);
+export const listAllRecommendations = () =>
+  collectDocs<Recommendation>(collection(db, "recommendations"), "recommendations", CREATED_DESC);

@@ -1,3 +1,4 @@
+import { DEFAULT_LLM_MODEL } from "@/lib/ai/config";
 import { DEFAULT_PRIVACY_THRESHOLD, resolvePrivacyThreshold } from "@/lib/privacy/policy";
 
 export const DEFAULT_MIN_RESPONSES = DEFAULT_PRIVACY_THRESHOLD;
@@ -12,7 +13,7 @@ export function parseMinResponses(
 }
 
 export const env = {
-  llmModel: process.env.LLM_MODEL?.trim() || "claude-sonnet-5-5",
+  llmModel: process.env.LLM_MODEL?.trim() || DEFAULT_LLM_MODEL,
   minResponses: parseMinResponses(process.env.MIN_RESPONSES_THRESHOLD),
 };
 

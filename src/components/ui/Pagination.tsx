@@ -9,20 +9,20 @@ import { ChevronIcon } from "./Icon";
 export function Pagination({ page, pageCount, onChange, label }: { page: number; pageCount: number; onChange: (page: number) => void; label?: string }) {
   const { t, formatNumber } = useI18n();
   if (pageCount <= 1) return null;
-  const btn = "flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm disabled:cursor-not-allowed disabled:opacity-40";
+  const btn = "flex min-h-11 min-w-11 items-center justify-center rounded-control px-2 text-sm font-semibold tabular-nums disabled:cursor-not-allowed disabled:opacity-40";
   return (
     <nav aria-label={label ?? t("ui.pagination")} className="mt-4 flex items-center justify-center gap-1">
-      <button type="button" className={cn(btn, "hover:bg-brand-50")} disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label={t("ui.prevPage")}>
+      <button type="button" className={cn(btn, "border border-line bg-surface hover:bg-faint")} disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label={t("ui.prevPage")}>
         <ChevronIcon className="rotate-180" />
       </button>
       {pageWindow(page, pageCount).map((p, i) =>
         p === null ? (
-          <span key={`gap-${i}`} className="px-1 text-slate-400" aria-hidden="true">…</span>
+          <span key={`gap-${i}`} className="px-1 text-muted" aria-hidden="true">…</span>
         ) : (
           <button
             key={p}
             type="button"
-            className={cn(btn, p === page ? "bg-brand-600 font-medium text-white" : "hover:bg-brand-50")}
+            className={cn(btn, p === page ? "bg-pine-700 font-bold text-white shadow-soft" : "border border-line bg-surface hover:bg-faint")}
             aria-current={p === page ? "page" : undefined}
             aria-label={t("ui.page", { n: p })}
             onClick={() => onChange(p)}
@@ -31,7 +31,7 @@ export function Pagination({ page, pageCount, onChange, label }: { page: number;
           </button>
         ),
       )}
-      <button type="button" className={cn(btn, "hover:bg-brand-50")} disabled={page >= pageCount} onClick={() => onChange(page + 1)} aria-label={t("ui.nextPage")}>
+      <button type="button" className={cn(btn, "border border-line bg-surface hover:bg-faint")} disabled={page >= pageCount} onClick={() => onChange(page + 1)} aria-label={t("ui.nextPage")}>
         <ChevronIcon />
       </button>
     </nav>

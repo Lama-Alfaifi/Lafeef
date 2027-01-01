@@ -1,61 +1,78 @@
 import type { Config } from "tailwindcss";
 
 /**
- * Lafeef design tokens, sampled from the supplied reference screens:
- *  - SkillSet: lavender canvas, periwinkle-violet hero, violet / mustard / coral course cards.
- *  - weihu: cream canvas, pastel columns and cards (peach, mint, sky, rose, lilac, sand), near-black pill button.
- *
- * Every accent has a pastel `100` fill (card backgrounds), a `200` edge, a saturated `500` (fills, bars, dots)
- * and a dark `700` for readable text on the pastel.
- * Spacing/direction: use logical utilities (ms-, me-, ps-, pe-, start-, end-, text-start).
+ * Lafeef design system ("campus ledger"), Phase 6A. See docs/design-system.md.
+ * Semantic colours resolve through CSS variables (globals.css) so a future
+ * dark theme only redefines variables; no dark toggle exists yet.
+ * Phase 6B removed the legacy palette aliases; only semantic tokens and the
+ * documented category-accent scales (mint/sky/blush/peach) remain.
+ * Use logical utilities (ms-/me-/ps-/pe-/start-/end-/text-start) for RTL.
  */
+const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+const scale = (name: string) =>
+  Object.fromEntries([50,100,200,300,400,500,600,700,800,900].map((s) => [s, v(`${name}-${s}`)]));
+
 const config: Config = {
+  darkMode: ["selector", '[data-theme="dark"]'],
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        brand: { 50: "#f2f0fe", 100: "#e5e2fc", 200: "#cdc7f9", 300: "#b3aaf6", 400: "#9689f3", 500: "#7c6cf0", 600: "#6d5fd4", 700: "#5a4eae", 800: "#4a4190", 900: "#3a3372" },
-        coral: { 50: "#fef0f0", 100: "#fce1e1", 200: "#fac7c7", 300: "#f7a9a9", 400: "#f58989", 500: "#f26b6b", 600: "#d4474c", 700: "#a8333a", 800: "#733845", 900: "#522b3b" },
-        sun: { 50: "#fef9ec", 100: "#fdf3d9", 200: "#fbe7b7", 300: "#f9db91", 400: "#f6cd68", 500: "#f4c142", 600: "#d5a83e", 700: "#745d33", 800: "#53432f", 900: "#31292b" },
-        mint: { 50: "#ecf9f3", 100: "#d9f3e7", 200: "#b6e9d1", 300: "#90ddb9", 400: "#65d19f", 500: "#3fc587", 600: "#39ac7a", 700: "#296a57", 800: "#234f48", 900: "#1c343a" },
-        sky: { 50: "#edf5fd", 100: "#dcebfb", 200: "#bcd9f7", 300: "#99c5f3", 400: "#72afee", 500: "#4f9bea", 600: "#4788cf", 700: "#345d93", 800: "#2c4976", 900: "#233458" },
-        blush: { 50: "#fdf0f6", 100: "#fbe1ee", 200: "#f8c7de", 300: "#f4a9cd", 400: "#f089b9", 500: "#ec6ba8", 600: "#ce5f96", 700: "#8b436e", 800: "#6a365b", 900: "#4a2848" },
-        peach: { 50: "#fff5ed", 100: "#ffebdb", 200: "#ffd9bb", 300: "#ffc498", 400: "#ffae71", 500: "#ff9a4d", 600: "#de8748", 700: "#87553a", 800: "#644035", 900: "#412c2f" },
-        cream: { 50: "#fffdfb", 100: "#fcfaf8", 200: "#f6f1ec" },
-        mist: { 100: "#f6f5fa", 200: "#ecebf5" },
-        ink: { 700: "#4a4863", 800: "#2c2a45", 900: "#1b1a2e" },
-        lilac: { 50: "#f9f0fc", 100: "#f1e1f7", 200: "#e2c3ee", 500: "#b46fd8", 700: "#7a3a9b" },
-        peri: { 50: "#eceffb", 100: "#d7ddf5", 200: "#bcc6ee", 500: "#6f7fd9", 700: "#3a4796" },
+        // Semantic tokens: prefer these in new code.
+        canvas: v("canvas"), surface: v("surface"), raised: v("raised"),
+        line: v("line"), muted: v("muted"), faint: v("faint"),
+        pine: scale("pine"), brass: scale("brass"), clay: scale("clay"),
+        // Category/status accent scales (AA pairs tested; never colour-only).
+        mint: scale("mint"), sky: scale("sky"), blush: scale("blush"),
+        peach: scale("peach"),
+        ink: { 700: v("muted"), 800: v("ink-800"), 900: v("ink-900") },
       },
       fontFamily: {
-        // Latin first, Arabic fallback, then system fonts (set by next/font in app/layout.tsx).
-        sans: ["var(--font-sans)", "var(--font-arabic)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "var(--font-sans)", "var(--font-arabic)", "system-ui", "sans-serif"],
+        // Arabic-first: Plex Sans Arabic carries Latin too; Jakarta is the Latin companion.
+        sans: ["var(--font-arabic)", "var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-arabic)", "var(--font-sans)", "system-ui", "sans-serif"],
       },
-      borderRadius: { "2xl": "1.25rem", "3xl": "1.75rem" },
+      fontSize: {
+        eyebrow: ["0.72rem", { lineHeight: "1rem", letterSpacing: "0.08em", fontWeight: "700" }],
+        "display-sm": ["1.75rem", { lineHeight: "1.25", fontWeight: "700" }],
+        "display-md": ["2.25rem", { lineHeight: "1.2", fontWeight: "700" }],
+        "display-lg": ["3rem", { lineHeight: "1.15", fontWeight: "700" }],
+        "display-xl": ["3.75rem", { lineHeight: "1.1", fontWeight: "700" }],
+      },
+      spacing: { page: "1.5rem", section: "2.5rem", gutter: "1rem" },
+      borderRadius: {
+        control: "0.625rem", card: "1rem", panel: "1.25rem",
+        // Signature arch: tall rounded top corners, quiet bottom corners.
+        arch: "1.75rem 1.75rem 0.75rem 0.75rem",
+        "2xl": "1rem",
+      },
       boxShadow: {
-        soft: "0 6px 14px -6px rgb(27 26 46 / 0.35)",
-        glow: "0 10px 24px -8px rgb(124 108 240 / 0.65)",
-        card: "0 1px 0 rgb(255 255 255 / 0.9) inset, 0 6px 20px -8px rgb(91 75 214 / 0.18)",
-        pop: "0 18px 40px -14px rgb(60 45 150 / 0.35)",
-        pill: "0 8px 18px -8px rgb(27 26 46 / 0.55)",
-        lift: "0 14px 30px -12px rgb(91 75 214 / 0.35)",
+        card: "0 1px 2px rgb(12 46 43 / 0.06), 0 8px 24px -16px rgb(12 46 43 / 0.25)",
+        ledger: "4px 4px 0 0 rgb(var(--line))",
+        pop: "0 24px 48px -20px rgb(12 46 43 / 0.45)",
+        soft: "0 2px 8px -2px rgb(12 46 43 / 0.25)",
+        glow: "0 12px 28px -14px rgb(var(--pine-700) / 0.55)",
+        pill: "0 2px 8px -2px rgb(12 46 43 / 0.3)",
+        lift: "0 16px 32px -18px rgb(12 46 43 / 0.4)",
       },
+      transitionDuration: { fast: "120ms", base: "200ms", slow: "320ms" },
+      transitionTimingFunction: { ledger: "cubic-bezier(.22,.8,.28,1)" },
       keyframes: {
         "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
-        "slide-up": { from: { opacity: "0", transform: "translateY(8px)" }, to: { opacity: "1", transform: "translateY(0)" } },
-        bob: { "0%,100%": { transform: "translateY(0) rotate(var(--r, 0deg))" }, "50%": { transform: "translateY(-8px) rotate(var(--r, 0deg))" } },
-        pop: { "0%": { transform: "scale(.92)", opacity: "0" }, "100%": { transform: "scale(1)", opacity: "1" } },
+        "slide-up": { from: { opacity: "0", transform: "translateY(10px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        rise: { from: { opacity: "0", transform: "translateY(14px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+        pop: { "0%": { transform: "scale(.98)", opacity: "0" }, "100%": { transform: "scale(1)", opacity: "1" } },
+        shimmer: { from: { backgroundPosition: "200% 0" }, to: { backgroundPosition: "-200% 0" } },
       },
       animation: {
-        "fade-in": "fade-in 150ms ease-out",
-        "slide-up": "slide-up 200ms ease-out",
-        bob: "bob 6s ease-in-out infinite",
-        pop: "pop 260ms cubic-bezier(.2,.9,.3,1.3) both",
+        "fade-in": "fade-in 160ms ease-out",
+        "slide-up": "slide-up 220ms cubic-bezier(.22,.8,.28,1)",
+        rise: "rise 420ms cubic-bezier(.22,.8,.28,1) both",
+        pop: "pop 180ms cubic-bezier(.22,.8,.28,1) both",
       },
+      maxWidth: { shell: "72rem", reading: "44rem" },
     },
   },
   plugins: [],
 };
-
 export default config;

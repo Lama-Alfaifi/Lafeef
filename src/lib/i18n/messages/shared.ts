@@ -10,6 +10,11 @@ const en = {
   "ui.prevPage": "Previous page",
   "ui.nextPage": "Next page",
   "ui.page": "Page {n}",
+  "ui.tableRegion": "Scrollable table",
+  "ui.chartData": "Chart data",
+  "ui.filters": "Filters",
+  "privacy.below.title": "Results hidden for privacy",
+  "privacy.below.desc": "Fewer than the minimum number of members responded, so scores stay hidden until more responses arrive.",
 
   "notif.title": "Notifications",
   "notif.filterLabel": "Notification filter",
@@ -44,6 +49,8 @@ const en = {
   "rec.status.in_progress": "In Progress",
   "rec.status.completed": "Completed",
   "rec.status.dismissed": "Dismissed",
+  "analytics.staleWeek": "Stale · {week}",
+  "analytics.computedWeek": "Computed week {week}",
 } as const;
 
 const ar: Record<keyof typeof en, string> = {
@@ -58,6 +65,11 @@ const ar: Record<keyof typeof en, string> = {
   "ui.prevPage": "الصفحة السابقة",
   "ui.nextPage": "الصفحة التالية",
   "ui.page": "صفحة {n}",
+  "ui.tableRegion": "جدول قابل للتمرير",
+  "ui.chartData": "بيانات الرسم البياني",
+  "ui.filters": "عوامل التصفية",
+  "privacy.below.title": "النتائج مخفية لحماية الخصوصية",
+  "privacy.below.desc": "عدد الردود أقل من الحد الأدنى، لذلك تبقى النتائج مخفية حتى تصل ردود أكثر.",
 
   "notif.title": "الإشعارات",
   "notif.filterLabel": "تصفية الإشعارات",
@@ -92,6 +104,8 @@ const ar: Record<keyof typeof en, string> = {
   "rec.status.in_progress": "قيد التنفيذ",
   "rec.status.completed": "مكتملة",
   "rec.status.dismissed": "مُستبعدة",
+  "analytics.staleWeek": "قديمة · {week}",
+  "analytics.computedWeek": "الأسبوع المحسوب {week}",
 };
 
 export const sharedMessages = { en, ar };

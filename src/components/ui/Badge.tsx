@@ -4,23 +4,29 @@ import type { MessageKey } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/utils/format";
 
+// Stamp-like pill: tinted fill, hairline edge, dot + text (never colour alone).
 const tones = {
-  gray: "bg-mist-200 text-ink-700",
-  green: "bg-mint-100 text-mint-700",
-  yellow: "bg-sun-100 text-sun-700",
-  red: "bg-coral-100 text-coral-700",
-  blue: "bg-brand-100 text-brand-700",
-  sky: "bg-sky-100 text-sky-700",
-  pink: "bg-blush-100 text-blush-700",
-  orange: "bg-peach-100 text-peach-700",
+  gray: "border-line bg-faint text-muted",
+  green: "border-mint-200 bg-mint-100 text-mint-700",
+  yellow: "border-brass-200 bg-brass-100 text-brass-700",
+  red: "border-clay-200 bg-clay-100 text-clay-700",
+  blue: "border-pine-200 bg-pine-100 text-pine-700",
+  sky: "border-sky-200 bg-sky-100 text-sky-700",
+  pink: "border-blush-200 bg-blush-100 text-blush-700",
+  orange: "border-peach-200 bg-peach-100 text-peach-700",
 } as const;
 export type Tone = keyof typeof tones;
 
 export function Badge({ tone = "gray", children }: { tone?: Tone; children: React.ReactNode }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>
+      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+      {children}
+    </span>
+  );
 }
 
-/** Maps domain statuses to a label key + tone so every screen shows them consistently. */
+/** Domain status -> translated label + tone, consistent on every screen. */
 const STATUS: Record<string, { key: MessageKey; tone: Tone }> = {
   pending: { key: "status.pending", tone: "yellow" },
   approved: { key: "status.approved", tone: "green" },

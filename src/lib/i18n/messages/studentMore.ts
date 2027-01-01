@@ -32,6 +32,8 @@ const en = {
   "cal.noEvents": "No events on this day.",
 
   "home.hello": "Welcome back, {name}!",
+  "home.eyebrow": "Your week at a glance",
+  "pass.srHint": "At the entrance, show this screen to the club president, who scans the code to record your attendance.",
   "home.sub": "Here is what is happening in your clubs this week.",
   "home.nomination": "You have a president nomination waiting.",
   "home.review": "Review it",
@@ -115,6 +117,8 @@ const ar: Record<keyof typeof en, string> = {
   "cal.noEvents": "ما فيه فعاليات في هذا اليوم.",
 
   "home.hello": "أهلاً بعودتك يا {name}!",
+  "home.eyebrow": "أسبوعك في لمحة",
+  "pass.srHint": "عند المدخل، أرِ هذه الشاشة لرئيس النادي ليمسح الرمز ويسجّل حضورك.",
   "home.sub": "هذا اللي يصير في أنديتك هذا الأسبوع.",
   "home.nomination": "عندك ترشيح لرئاسة نادٍ بانتظارك.",
   "home.review": "راجعه",

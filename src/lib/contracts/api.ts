@@ -43,3 +43,16 @@ export interface MyEventStatusDto {
 export interface RsvpResultDto { ok: true; going: boolean }
 export interface CheckInResultDto { ok: true; alreadyCheckedIn: boolean; studentName: string }
 export interface ArchiveEventResultDto { ok: true; archived: boolean }
+
+export const assessmentResponseBody = z.object({
+  assessmentId: idSchema,
+  answers: z.record(
+    z.string().min(1).max(128),
+    z.union([z.string().max(500), z.number().finite()]),
+  ).refine((a) => Object.keys(a).length <= 50, "Too many answers"),
+}).strict();
+
+export const recommendationStatusBody = z.object({
+  recommendationId: idSchema,
+  status: z.enum(["not_started", "in_progress", "completed", "dismissed"]),
+}).strict();

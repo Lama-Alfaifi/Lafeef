@@ -22,12 +22,14 @@ function seedClub(fake: FakeFirestore) {
   return fake;
 }
 
+const reason = "New club topic with no earlier metric.";
 const generated = {
   questions: [
-    { type: "rating", text: "Overall satisfaction?", metricKey: "overall_satisfaction", required: true },
-    { type: "rating", text: "Hands on activities?", metricKey: "hands_on", required: true },
-    { type: "rating", text: "Communication quality?", metricKey: "communication", required: true },
-    { type: "rating", text: "Meeting organization?", metricKey: "organization", required: true },
+    { type: "rating", text: "Overall satisfaction?", metricKey: "overall_satisfaction", newMetricReason: reason, required: true },
+    { type: "rating", text: "Hands on activities?", metricKey: "hands_on", newMetricReason: reason, required: true },
+    { type: "rating", text: "Communication quality?", metricKey: "communication", newMetricReason: reason, required: true },
+    { type: "rating", text: "Meeting organization?", metricKey: "organization", newMetricReason: reason, required: true },
+    { type: "multiple_choice", text: "Which format helped most?", metricKey: "preferred_format", newMetricReason: reason, options: ["Workshop", "Lecture"], required: true },
     { type: "short_answer", text: "Anything else?", required: false },
   ],
 };
@@ -57,6 +59,9 @@ describe("weekly operation idempotency", () => {
     expect(results.map((r) => r.status).sort()).toEqual(["created", "in_progress"]);
     expect(calls).toBe(1);
     expect(fake.all("assessments").map((a) => a.id)).toEqual(["club1_2026-W41"]);
+    expect(fake.raw("assessments/club1_2026-W41")).toMatchObject({
+      eligibleMembersSnapshot: 6, eligibleSnapshotSource: "at_open",
+    });
     expect(fake.all("notifications")).toHaveLength(6);
     await expect(generateAssessmentForClub("club1", deps)).resolves.toEqual({ status: "exists", id: "club1_2026-W41" });
     expect(calls).toBe(1);
@@ -130,5 +135,70 @@ describe("weekly operation idempotency", () => {
     })).resolves.toBe(true);
     expect(fake.raw("assessments/a1")?.status).toBe("closed");
     expect(fake.raw("weekly_operations/club1_2026-W41")).toMatchObject({ closeReason: "campus closure", closedBy: "admin1" });
+  });
+});
+
+describe("Phase 4 methodology in the pipeline", () => {
+  it("uses the at-open denominator snapshot, stores choice results, freezes rec windows", async () => {
+    const fake = seedClub(new FakeFirestore());
+    const qs = [
+      { id: "q1", type: "rating", text: "Overall satisfaction?", metricKey: "overall_satisfaction", required: true },
+      { id: "q2", type: "rating", text: "Engagement?", metricKey: "engagement", required: true },
+      { id: "q3", type: "multiple_choice", text: "Preferred format?", metricKey: "preferred_format", options: ["Workshop", "Lecture"], required: true },
+    ];
+    fake.seed("assessments/club1_2026-W40", {
+      clubId: "club1", weekId: "2026-W40", status: "closed", createdAt: 0, questions: qs,
+      eligibleMembersSnapshot: 20, eligibleSnapshotAt: 0, eligibleSnapshotSource: "at_open",
+    });
+    for (let i = 1; i <= 12; i++) {
+      fake.seed(`assessment_responses/club1_2026-W40_u${i}`, {
+        assessmentId: "club1_2026-W40", clubId: "club1", userId: `u${i}`,
+        answers: { q1: 4, q2: 2, q3: i <= 6 ? "Workshop" : "Lecture" }, submittedAt: 0,
+      });
+    }
+    const out = {
+      executive_summary: "Engagement averaged 2 out of 5 this week.",
+      strengths: [],
+      areas_for_improvement: [{ title: "Engagement is low", description: "Engagement averaged 2 out of 5.", metricKeys: ["engagement"], evidenceType: "low_score" }],
+      feedback_themes: [],
+      recommendations: [{
+        improvementIndex: 0, problem: "Engagement is the weakest area.",
+        evidence: "Engagement averaged 2 out of 5 across 12 responses.",
+        recommendation: "Run a 15 minute hands-on activity at the start of each meeting.",
+        expectedGoal: "Raise engagement from 2 to at least 2.5 within two weeks.",
+      }],
+    };
+    const generateStructured = vi.fn(async () => out) as never;
+    const deps = { db: asFirestore(fake), now: () => NOW, minResponses: 5, generateStructured };
+    await expect(runAnalysisForClub("club1", "2026-W40", deps)).resolves.toMatchObject({ status: "done", recommendations: 1 });
+    const analytics = fake.raw("analytics/club1_2026-W40")!;
+    // 6 approved members now, but denominator froze at 20 when the assessment opened.
+    expect(analytics).toMatchObject({ eligibleMembers: 20, responseRate: 0.6, denominatorSource: "at_open" });
+    expect(analytics.choiceResults).toMatchObject([
+      { metricKey: "preferred_format", responseCount: 12, options: [{ option: "Lecture", count: 6 }, { option: "Workshop", count: 6 }] },
+    ]);
+    const rec = fake.all("recommendations")[0]!.data;
+    expect(rec).toMatchObject({
+      baselineValue: 2, baselineWeekId: "2026-W40", targetValue: 2.3,
+      measurementWeekId: "2026-W42", measurementDeadlineWeekId: "2026-W44",
+      measurementStatus: "pending",
+    });
+  });
+
+  it("freezes a legacy denominator once and labels it an estimate", async () => {
+    const fake = seedClub(new FakeFirestore());
+    fake.seed("assessments/a1", { clubId: "club1", weekId: "2026-W40", status: "closed", createdAt: 0, questions });
+    fake.seed("assessment_responses/a1_u1", {
+      assessmentId: "a1", clubId: "club1", userId: "u1", answers: { q1: 5 }, submittedAt: 0,
+    });
+    const generateStructured = vi.fn(async () => analysis) as never;
+    const deps = { db: asFirestore(fake), now: () => NOW, minResponses: 5, generateStructured };
+    await runAnalysisForClub("club1", "2026-W40", deps);
+    expect(fake.raw("assessments/a1")).toMatchObject({
+      eligibleMembersSnapshot: 6, eligibleSnapshotSource: "legacy_analysis_estimate",
+    });
+    expect(fake.raw("analytics/club1_2026-W40")).toMatchObject({
+      eligibleMembers: 6, denominatorSource: "legacy_analysis_estimate",
+    });
   });
 });

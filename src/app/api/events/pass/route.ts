@@ -2,6 +2,7 @@ import { z } from "zod";
 import { adminDb } from "@/lib/firebase/admin";
 import { requireUser } from "@/lib/server/auth";
 import { HttpError, handle } from "@/lib/server/http";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { checkinSecret, loadEvent, requireApprovedMember } from "@/lib/server/checkin";
 import { createPass } from "@/lib/checkin/token";
 import { checkInState, checkInWindow } from "@/lib/checkin/window";
@@ -11,6 +12,7 @@ const body = z.object({ eventId: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/) });
 export const POST = handle(async (req) => {
   const user = await requireUser(req, ["student"]);
   const { eventId } = body.parse(await req.json());
+  enforceRateLimit(req, { policy: "checkinPass", route: "/api/events/pass", userId: user.uid, clubId: eventId });
   const event = await loadEvent(eventId);
   await requireApprovedMember(event.clubId, user.uid);
 

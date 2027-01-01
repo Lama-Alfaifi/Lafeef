@@ -52,26 +52,32 @@ export function ProfileView() {
   return (
     <>
       <PageHeader title={t("prof.title")} />
-      <Card className="max-w-xl">
-        <div className="mb-5 flex items-center gap-4">
+      <div className="grid items-start gap-4 lg:grid-cols-[320px_1fr]">
+      <Card className="rounded-arch text-center">
+        <div className="flex flex-col items-center gap-3">
           <Avatar name={profile.name} src={profile.photoURL} size="lg" />
           <div className="min-w-0">
-            <p dir="auto" className="truncate text-lg font-semibold text-ink-900">{profile.name}</p>
-            <p className="truncate text-sm text-slate-500" dir="ltr">{profile.email}</p>
-            <div className="mt-1 flex flex-wrap gap-1">
+            <p dir="auto" title={profile.name} className="break-words text-lg font-bold text-ink-900">{profile.name}</p>
+            <p className="break-all text-sm text-muted" dir="ltr">{profile.email}</p>
+            <div className="mt-2 flex flex-wrap justify-center gap-1.5">
               <Badge tone="blue">{t(ROLE_KEY[profile.role])}</Badge>
               {profile.interests.map((i) => <Badge key={i}>{i}</Badge>)}
             </div>
           </div>
         </div>
+      </Card>
+      <Card>
         <form onSubmit={save} className="space-y-4">
           <FormError message={error} />
           <Field label={t("prof.fullName")}><Input dir="auto" value={name} onChange={(e) => setName(e.target.value)} required /></Field>
           <Field label={t("prof.uniId")}><Input dir="ltr" value={universityId} onChange={(e) => setUniversityId(e.target.value)} /></Field>
           <Field label={t("prof.interests")} hint={t("prof.interestsHint")}><Input dir="auto" value={interests} onChange={(e) => setInterests(e.target.value)} /></Field>
-          <Button type="submit" loading={busy}>{t("prof.save")}</Button>
+          <div className="border-t border-line pt-4">
+            <Button type="submit" loading={busy}>{t("prof.save")}</Button>
+          </div>
         </form>
       </Card>
+      </div>
     </>
   );
 }

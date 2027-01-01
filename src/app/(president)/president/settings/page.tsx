@@ -5,7 +5,7 @@ import { ClubForm } from "@/components/features/ClubForm";
 import { ClubGate } from "@/components/features/ClubGate";
 import { ClubLanguageCard } from "@/components/features/ClubLanguageCard";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Card } from "@/components/ui/Card";
+import { SectionCard } from "@/components/ui/Section";
 import { useToast } from "@/components/ui/Toast";
 import { useAsync } from "@/hooks/useAsync";
 import { useI18n } from "@/lib/i18n/I18nProvider";
@@ -20,12 +20,11 @@ export default function Page() {
     <ClubGate>
       {(club, reloadClub) => (
         <>
-          <PageHeader title={t("nav.clubSettings")} description={t("cs.desc")} />
-          <div className="max-w-2xl">
+          <PageHeader eyebrow={t("role.president")} title={t("nav.clubSettings")} description={t("cs.desc")} />
+          <div className="max-w-2xl space-y-6">
             <ClubLanguageCard club={club} onSaved={reloadClub} />
-          </div>
           <AsyncView loading={cats.loading} error={cats.error} onRetry={cats.reload}>
-            <Card className="max-w-2xl">
+            <SectionCard title={t("nav.clubSettings")} description={t("cs.desc")}>
               <ClubForm
                 mode="president" initial={club} categories={cats.data ?? []}
                 onSubmit={async (v) => {
@@ -38,8 +37,9 @@ export default function Page() {
                   reloadClub();
                 }}
               />
-            </Card>
+            </SectionCard>
           </AsyncView>
+          </div>
         </>
       )}
     </ClubGate>

@@ -50,16 +50,21 @@ describe("semantic validation against computed metrics", () => {
 
 describe("generated assessment schema", () => {
   const q = (metricKey: string) => ({ type: "rating" as const, text: `How was ${metricKey} this week?`, metricKey, required: true });
-  const keys = ["overall_satisfaction", "engagement", "organization", "relevance", "leadership"];
+  const mc = { type: "multiple_choice" as const, text: "Which format helped most?", metricKey: "preferred_format", options: ["Workshop", "Lecture"], required: true };
+  const keys = ["overall_satisfaction", "engagement", "organization", "relevance"];
   it("requires overall_satisfaction and unique metric keys", () => {
-    expect(generatedAssessmentSchema.safeParse({ questions: keys.map(q) }).success).toBe(true);
-    expect(generatedAssessmentSchema.safeParse({ questions: ["overall_satisfaction", "engagement", "engagement", "relevance", "leadership"].map(q) }).success).toBe(false);
-    expect(generatedAssessmentSchema.safeParse({ questions: ["a_one", "b_two", "c_three", "d_four", "e_five"].map(q) }).success).toBe(false);
+    expect(generatedAssessmentSchema.safeParse({ questions: [...keys.map(q), mc] }).success).toBe(true);
+    expect(generatedAssessmentSchema.safeParse({ questions: [...["overall_satisfaction", "engagement", "engagement", "relevance"].map(q), mc] }).success).toBe(false);
+    expect(generatedAssessmentSchema.safeParse({ questions: [...["a_one", "b_two", "c_three", "d_four"].map(q), mc] }).success).toBe(false);
   });
   it("needs a metric on rating questions and options on multiple choice", () => {
     const noKey = { type: "rating" as const, text: "How was the week overall?", required: true };
     expect(generatedAssessmentSchema.safeParse({ questions: [...keys.map(q), noKey] }).success).toBe(false);
-    const mc = { type: "multiple_choice" as const, text: "Which activity did you enjoy?", required: false };
-    expect(generatedAssessmentSchema.safeParse({ questions: [...keys.map(q), mc] }).success).toBe(false);
+    const badMc = { type: "multiple_choice" as const, text: "Which activity did you enjoy?", required: false };
+    expect(generatedAssessmentSchema.safeParse({ questions: [...keys.map(q), badMc] }).success).toBe(false);
+    // Mix and required-flag guarantees from the prompt are schema-enforced.
+    expect(generatedAssessmentSchema.safeParse({ questions: [...keys.map(q), q("leadership")] }).success).toBe(false);
+    expect(generatedAssessmentSchema.safeParse({ questions: [...keys.map(q), { ...mc, options: ["Workshop", " workshop "] }] }).success).toBe(false);
+    expect(generatedAssessmentSchema.safeParse({ questions: [...keys.map(q), mc, { type: "short_answer" as const, text: "Anything else to add?", required: true }] }).success).toBe(false);
   });
 });

@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore,auth --project demo-lafeef \"vitest run --config vitest.rules.config.ts\"",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "bundle:check": "node scripts/bundle-report.mjs"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
@@ -25,10 +29,13 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.0.0",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@vitest/coverage-v8": "^2.1.9",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.0.0",
@@ -36,5 +43,10 @@
     "tailwindcss": "^3.4.14",
     "typescript": "^5.6.0",
     "vitest": "^2.1.0"
-  }
+  },
+  "engines": {
+    "node": ">=20.0.0 <23",
+    "npm": ">=10.0.0"
+  },
+  "packageManager": "npm@10.9.4"
 }

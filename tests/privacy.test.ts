@@ -27,14 +27,14 @@ describe("central privacy policy", () => {
     const res = computeWeeklyAnalytics({
       clubId: "c", weekId: "2026-W40", questions: [rating("a", "hands_on"), rating("b", "overall_satisfaction")],
       responses, eligibleMembers: 10, minResponses: 5,
-      previous: { metrics: [
+      previousWeeks: [{ weekId: "2026-W38", metrics: [
         { metricKey: "hands_on", label: "a", average: 3, responseCount: 5, distribution: {} },
         { metricKey: "overall_satisfaction", label: "b", average: 3, responseCount: 1, distribution: {} },
-      ] },
+      ] }],
     });
     expect(res.responseCount).toBe(5);
     expect(res.metrics.map((m) => m.metricKey)).toEqual(["hands_on"]);
-    expect(res.trends).toEqual({ hands_on: { change: 1.2, direction: "improving" } });
+    expect(res.trends).toEqual({ hands_on: { change: 1.2, direction: "improving", previousWeekId: "2026-W38", gapWeeks: 2 } });
     expect(res.overallSatisfaction).toBe(4.2);
     expect(res.belowThreshold).toBe(false);
   });
@@ -47,11 +47,11 @@ describe("central privacy policy", () => {
         { metricKey: "hands_on", label: "Hands on", average: 4, responseCount: 6, distribution: { "4": 6 } },
         { metricKey: "overall_satisfaction", label: "Overall", average: 1, responseCount: 1, distribution: { "1": 1 } },
       ],
-      trends: { hands_on: { change: 0.5, direction: "improving" }, overall_satisfaction: { change: -2, direction: "declining" } },
+      trends: { hands_on: { change: 0.5, direction: "improving", previousWeekId: "2026-W39", gapWeeks: 1 }, overall_satisfaction: { change: -2, direction: "declining", previousWeekId: "2026-W39", gapWeeks: 1 } },
     };
     const safe = sanitizeAnalytics(stored, 5);
     expect(safe.metrics.map((m) => m.metricKey)).toEqual(["hands_on"]);
-    expect(safe.trends).toEqual({ hands_on: { change: 0.5, direction: "improving" } });
+    expect(safe.trends).toEqual({ hands_on: { change: 0.5, direction: "improving", previousWeekId: "2026-W39", gapWeeks: 1 } });
     expect(safe.overallSatisfaction).toBe(4);
   });
 

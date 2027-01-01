@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AsyncView } from "@/components/features/AsyncView";
 import { ClubGate } from "@/components/features/ClubGate";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { Pagination } from "@/components/ui/Pagination";
@@ -42,16 +43,16 @@ function Requests({ clubId }: { clubId: string }) {
 
   return (
     <>
-      <PageHeader title={t("nav.membershipRequests")} description={t("req.desc", { n: pending.length })} />
+      <PageHeader eyebrow={t("role.president")} title={t("nav.membershipRequests")} description={t("req.desc", { n: pending.length })} />
       <AsyncView loading={loading} error={error} onRetry={reload}>
         <DataTable
-          rows={pager.items} rowKey={(m) => m.userId} emptyTitle={t("req.empty.title")} emptyDescription={t("req.empty.desc")}
+          rows={pager.items} rowKey={(m) => m.userId} caption={t("nav.membershipRequests")} emptyTitle={t("req.empty.title")} emptyDescription={t("req.empty.desc")}
           columns={[
-            { header: t("req.col.student"), cell: (m) => <span dir="auto" className="font-medium">{m.name}</span> },
-            { header: t("prof.uniId"), cell: (m) => <span dir="ltr">{m.universityId ?? "—"}</span> },
+            { header: t("req.col.student"), cell: (m) => <span className="flex items-center gap-3"><Avatar name={m.name} size="sm" /><span dir="auto" className="break-words font-medium">{m.name}</span></span> },
+            { header: t("prof.uniId"), cell: (m) => <span dir="ltr" className="tabular-nums">{m.universityId ?? "—"}</span> },
             { header: t("col.requested"), cell: (m) => formatDate(m.requestedAt) },
             { header: t("it.col.actions"), cell: (m) => (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button size="sm" loading={busy === m.userId} onClick={() => decide(m.userId, m.name, "approved")} aria-label={t("req.acceptAria", { name: m.name })}>{t("req.accept")}</Button>
                 <Button size="sm" variant="secondary" disabled={busy === m.userId} onClick={() => decide(m.userId, m.name, "rejected")} aria-label={t("req.rejectAria", { name: m.name })}>{t("req.reject")}</Button>
               </div>

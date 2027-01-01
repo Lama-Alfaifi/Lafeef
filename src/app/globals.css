@@ -2,50 +2,95 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Design tokens (RGB triplets so Tailwind alpha modifiers work).
+ * Light theme is the only shipped theme; [data-theme="dark"] values are
+ * defined for readiness and are not wired to a toggle (none existed).
+ * Text pairs are AA-checked in tests/designSystem.test.ts.
+ */
+:root {
+  --canvas: 246 241 231; --surface: 255 253 248; --raised: 255 255 255;
+  --line: 222 211 190; --muted: 67 83 79; --faint: 239 233 219;
+  --ink-800: 28 48 45; --ink-900: 12 38 35;
+  --pine-50: 237 244 240; --pine-100: 220 235 228; --pine-200: 183 214 201;
+  --pine-300: 138 187 169; --pine-400: 84 152 134; --pine-500: 38 120 106;
+  --pine-600: 23 102 94; --pine-700: 20 82 76; --pine-800: 14 60 56; --pine-900: 12 46 43;
+  --brass-50: 251 246 230; --brass-100: 243 227 188; --brass-200: 232 200 122;
+  --brass-300: 219 172 74; --brass-400: 201 146 42; --brass-500: 176 124 28;
+  --brass-600: 154 102 18; --brass-700: 122 77 13; --brass-800: 92 58 14; --brass-900: 62 40 12;
+  --clay-50: 252 240 236; --clay-100: 247 221 210; --clay-200: 238 188 168;
+  --clay-300: 226 148 120; --clay-400: 210 104 74; --clay-500: 194 74 44;
+  --clay-600: 178 60 34; --clay-700: 140 50 32; --clay-800: 108 40 28; --clay-900: 74 30 24;
+  --mint-50: 238 247 240; --mint-100: 217 236 221; --mint-200: 180 219 190;
+  --mint-300: 138 198 156; --mint-400: 92 170 116; --mint-500: 52 141 84;
+  --mint-600: 36 118 68; --mint-700: 30 92 58; --mint-800: 24 72 46; --mint-900: 18 50 34;
+  --sky-50: 238 244 249; --sky-100: 220 233 242; --sky-200: 184 208 226;
+  --sky-300: 140 178 205; --sky-400: 96 144 182; --sky-500: 62 113 154;
+  --sky-600: 44 92 128; --sky-700: 44 88 120; --sky-800: 34 68 94; --sky-900: 24 48 68;
+  --blush-50: 250 240 245; --blush-100: 242 221 232; --blush-200: 228 188 210;
+  --blush-300: 209 148 182; --blush-400: 184 104 150; --blush-500: 158 72 120;
+  --blush-600: 134 54 100; --blush-700: 110 51 85; --blush-800: 86 40 68; --blush-900: 60 28 48;
+  --peach-50: 252 243 236; --peach-100: 247 227 211; --peach-200: 240 200 168;
+  --peach-300: 232 168 120; --peach-400: 220 132 80; --peach-500: 202 102 52;
+  --peach-600: 176 84 40; --peach-700: 138 69 29; --peach-800: 108 54 26; --peach-900: 74 38 20;
+  --focus: 154 102 18;
+}
+[data-theme="dark"] {
+  --canvas: 14 28 26; --surface: 20 38 35; --raised: 26 48 44;
+  --line: 52 76 70; --muted: 186 200 192; --faint: 24 44 40;
+  --ink-800: 226 234 228; --ink-900: 244 241 231;
+  --pine-50: 20 44 40; --pine-100: 24 58 52; --pine-700: 150 205 188;
+  --brass-100: 74 56 18; --brass-700: 232 200 122;
+  --clay-100: 84 36 26; --clay-700: 240 188 168;
+  --mint-100: 24 64 40; --mint-700: 168 219 184;
+  --sky-100: 28 54 76; --sky-700: 176 208 232;
+  --blush-100: 72 34 56; --blush-700: 232 188 212;
+  --peach-100: 80 46 24; --peach-700: 240 200 168;
+  --focus: 232 200 122;
+}
+
 @layer base {
-  html {
-    @apply scroll-smooth;
-    -webkit-text-size-adjust: 100%;
-  }
-  /* Cream canvas with soft lavender / peach / mint washes, as in the reference screens. */
+  html { @apply scroll-smooth; -webkit-text-size-adjust: 100%; }
   body {
-    @apply bg-cream-100 font-sans text-ink-900 antialiased;
+    @apply bg-canvas font-sans text-ink-900 antialiased;
+    /* Faint ledger ruling on warm paper; decorative only. */
     background-image:
-      radial-gradient(48rem 30rem at 0% -5%, #ebe7ff 0%, transparent 60%),
-      radial-gradient(40rem 28rem at 100% 0%, #ffe9df 0%, transparent 60%),
-      radial-gradient(44rem 30rem at 55% 105%, #dcf4ef 0%, transparent 62%);
+      linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px),
+      radial-gradient(60rem 34rem at 85% -10%, rgb(var(--brass-200) / 0.35), transparent 60%),
+      radial-gradient(50rem 30rem at -10% 0%, rgb(var(--pine-200) / 0.4), transparent 55%);
+    background-size: 100% 2rem, auto, auto;
     background-attachment: fixed;
   }
-  h1, h2, h3 { @apply tracking-tight; }
-  ::selection {
-    @apply bg-brand-200 text-brand-900;
-  }
-  /* One consistent, always-visible keyboard focus indicator for interactive elements. */
-  :where(a, button, summary, [role="tab"], [role="menuitem"], [tabindex]):focus-visible {
-    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-cream-100;
+  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: rgb(var(--brass-200)); color: rgb(var(--ink-900)); }
+  /* One visible keyboard focus indicator everywhere. */
+  :where(a, button, summary, input, select, textarea, [role="tab"], [role="menuitem"], [role="radio"], [tabindex]):focus-visible {
+    outline: 3px solid rgb(var(--focus));
+    outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
   }
+  @media print {
+    body { background: #fff !important; background-image: none !important; }
+  }
 }
 
 @layer components {
   .skip-link {
-    @apply sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-700 focus:shadow-pop;
+    @apply sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-pine-700 focus:shadow-pop;
   }
-  /* Cards that answer the pointer: a small rise and a deeper shadow. */
-  .lift {
-    @apply transition duration-200 hover:-translate-y-1 hover:shadow-pop;
-  }
-  /* Hand-cut sticker look used for floating chips on the landing page. */
-  .sticker {
-    @apply rounded-2xl border-2 border-white shadow-pop;
-  }
+  /* Interactive cards rise slightly; disabled under reduced motion above. */
+  .lift { @apply transition duration-base ease-ledger hover:-translate-y-0.5 hover:shadow-lift; }
+  /* Stamp treatment kept for legacy screens; new code uses Badge/Card. */
+  .sticker { @apply rounded-card border border-line shadow-ledger; }
+  .eyebrow { @apply text-eyebrow uppercase text-brass-700; }
+  /* Double rule under section headings, like a ledger heading. */
+  .ledger-rule { border-bottom: 3px double rgb(var(--line)); }
 }
