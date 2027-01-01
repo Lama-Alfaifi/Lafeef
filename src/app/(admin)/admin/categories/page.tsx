@@ -46,7 +46,7 @@ export default function AdminCategoriesPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t("role.admin")} title={t("ac.title")} description={t("ac.desc")} />
+      <PageHeader title={t("ac.title")} description={t("ac.desc")} />
 
       <SectionCard title={t("ac.add")} className="mb-6 max-w-2xl">
       <form

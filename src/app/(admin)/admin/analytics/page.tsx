@@ -45,7 +45,7 @@ export default function AdminAnalyticsPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t("role.admin")} title={t("aa.title")} description={t("aa.desc")} />
+      <PageHeader title={t("aa.title")} description={t("aa.desc")} />
       <AsyncView loading={loading} error={error} onRetry={reload} rows={4}>
         {!data || data.analytics.length === 0 ? <EmptyState title={t("aa.empty.title")} description={t("aa.empty.desc")} /> : (() => {
           const chrono = [...weeks].reverse();
@@ -65,7 +65,7 @@ export default function AdminAnalyticsPage() {
                 <StatCard label={t("aa.stat.satisfaction")} value={formatScore(last?.avgSatisfaction)} hint={last ? `${t("aa.stat.satisfactionHint")} · ${last.weekId}` : t("aa.stat.satisfactionHint")} />
               </StatGrid>
 
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-x-10 gap-y-10 lg:grid-cols-2">
                 <ChartCard title={t("aa.chart.sat")} empty={chrono.every((w) => w.avgSatisfaction === null)} emptyText={t("aa.chart.notEnough")}>
                   <TrendChart rows={chrono.map((w) => ({ week: w.weekId, satisfaction: w.avgSatisfaction }))} series={[{ key: "satisfaction", label: t("aa.series.satisfaction") }]} />
                 </ChartCard>
@@ -114,7 +114,7 @@ export default function AdminAnalyticsPage() {
                 </FilterBar>
                 {club && (clubRows.length === 0 ? <EmptyState title={t("aa.noClubData")} /> : (
                   <div className="space-y-4">
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="grid gap-x-10 gap-y-10 lg:grid-cols-2">
                       <ChartCard title={t("aa.clubSat", { club: club.name })} empty={series.every((s) => s.satisfaction === null)} emptyText={t("aa.chart.notEnough")}>
                         <TrendChart rows={series.map((s) => ({ week: s.week, satisfaction: s.satisfaction }))} series={[{ key: "satisfaction", label: club.name }]} />
                       </ChartCard>
@@ -123,7 +123,7 @@ export default function AdminAnalyticsPage() {
                       </ChartCard>
                     </div>
                     {cards.length > 0 ? (
-                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cards.map((c) => <MetricCard key={c.metricKey} card={c} />)}</div>
+                      <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">{cards.map((c) => <MetricCard key={c.metricKey} card={c} />)}</div>
                     ) : (
                       <EmptyState variant="below-threshold" title={t("aa.noMetrics")} description={t("privacy.below.desc")} />
                     )}

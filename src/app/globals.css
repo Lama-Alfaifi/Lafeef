@@ -4,69 +4,68 @@
 
 /*
  * Design tokens (RGB triplets so Tailwind alpha modifiers work).
- * Light theme is the only shipped theme; [data-theme="dark"] values are
- * defined for readiness and are not wired to a toggle (none existed).
+ * Palette: slate, chalk and brick — campus materials, flat colour only.
+ * Token names are stable API; values carry the current identity.
+ * `pine` is the slate action scale, `brass` the brick accent scale.
  * Text pairs are AA-checked in tests/designSystem.test.ts.
  */
 :root {
-  --canvas: 246 241 231; --surface: 255 253 248; --raised: 255 255 255;
-  --line: 222 211 190; --muted: 67 83 79; --faint: 239 233 219;
-  --ink-800: 28 48 45; --ink-900: 12 38 35;
-  --pine-50: 237 244 240; --pine-100: 220 235 228; --pine-200: 183 214 201;
-  --pine-300: 138 187 169; --pine-400: 84 152 134; --pine-500: 38 120 106;
-  --pine-600: 23 102 94; --pine-700: 20 82 76; --pine-800: 14 60 56; --pine-900: 12 46 43;
-  --brass-50: 251 246 230; --brass-100: 243 227 188; --brass-200: 232 200 122;
-  --brass-300: 219 172 74; --brass-400: 201 146 42; --brass-500: 176 124 28;
-  --brass-600: 154 102 18; --brass-700: 122 77 13; --brass-800: 92 58 14; --brass-900: 62 40 12;
-  --clay-50: 252 240 236; --clay-100: 247 221 210; --clay-200: 238 188 168;
-  --clay-300: 226 148 120; --clay-400: 210 104 74; --clay-500: 194 74 44;
-  --clay-600: 178 60 34; --clay-700: 140 50 32; --clay-800: 108 40 28; --clay-900: 74 30 24;
-  --mint-50: 238 247 240; --mint-100: 217 236 221; --mint-200: 180 219 190;
-  --mint-300: 138 198 156; --mint-400: 92 170 116; --mint-500: 52 141 84;
-  --mint-600: 36 118 68; --mint-700: 30 92 58; --mint-800: 24 72 46; --mint-900: 18 50 34;
-  --sky-50: 238 244 249; --sky-100: 220 233 242; --sky-200: 184 208 226;
-  --sky-300: 140 178 205; --sky-400: 96 144 182; --sky-500: 62 113 154;
-  --sky-600: 44 92 128; --sky-700: 44 88 120; --sky-800: 34 68 94; --sky-900: 24 48 68;
-  --blush-50: 250 240 245; --blush-100: 242 221 232; --blush-200: 228 188 210;
-  --blush-300: 209 148 182; --blush-400: 184 104 150; --blush-500: 158 72 120;
-  --blush-600: 134 54 100; --blush-700: 110 51 85; --blush-800: 86 40 68; --blush-900: 60 28 48;
-  --peach-50: 252 243 236; --peach-100: 247 227 211; --peach-200: 240 200 168;
-  --peach-300: 232 168 120; --peach-400: 220 132 80; --peach-500: 202 102 52;
-  --peach-600: 176 84 40; --peach-700: 138 69 29; --peach-800: 108 54 26; --peach-900: 74 38 20;
-  --focus: 154 102 18;
+  --canvas: 245 245 241; --surface: 255 255 255; --raised: 255 255 255;
+  --line: 214 217 212; --muted: 82 90 99; --faint: 236 238 234;
+  --ink-800: 44 50 58; --ink-900: 31 35 40;
+  --pine-50: 238 241 244; --pine-100: 227 232 237; --pine-200: 201 211 220;
+  --pine-300: 164 182 197; --pine-400: 116 141 163; --pine-500: 82 108 132;
+  --pine-600: 61 80 102; --pine-700: 47 62 80; --pine-800: 38 51 66; --pine-900: 34 48 63;
+  --brass-50: 250 240 236; --brass-100: 243 226 220; --brass-200: 230 196 186;
+  --brass-300: 212 156 140; --brass-400: 190 110 92; --brass-500: 165 79 61;
+  --brass-600: 150 63 46; --brass-700: 138 53 39; --brass-800: 111 42 31; --brass-900: 84 32 24;
+  --clay-50: 252 240 238; --clay-100: 249 227 224; --clay-200: 240 196 190;
+  --clay-300: 226 156 146; --clay-400: 205 104 92; --clay-500: 186 62 48;
+  --clay-600: 175 42 32; --clay-700: 166 28 20; --clay-800: 138 24 17; --clay-900: 104 19 13;
+  --mint-50: 240 245 240; --mint-100: 225 235 224; --mint-200: 196 218 195;
+  --mint-300: 154 190 152; --mint-400: 107 156 108; --mint-500: 74 128 78;
+  --mint-600: 60 108 65; --mint-700: 51 94 59; --mint-800: 42 78 49; --mint-900: 32 60 38;
+  --sky-50: 238 241 244; --sky-100: 227 232 237; --sky-200: 201 211 220;
+  --sky-300: 164 182 197; --sky-400: 116 141 163; --sky-500: 82 108 132;
+  --sky-600: 61 80 102; --sky-700: 47 62 80; --sky-800: 38 51 66; --sky-900: 34 48 63;
+  --blush-50: 246 240 243; --blush-100: 238 226 233; --blush-200: 222 196 212;
+  --blush-300: 198 156 184; --blush-400: 168 112 150; --blush-500: 140 82 120;
+  --blush-600: 122 68 104; --blush-700: 104 56 88; --blush-800: 84 45 72; --blush-900: 64 34 55;
+  --peach-50: 251 245 232; --peach-100: 247 234 208; --peach-200: 238 214 168;
+  --peach-300: 226 188 118; --peach-400: 205 156 74; --peach-500: 178 126 42;
+  --peach-600: 152 102 24; --peach-700: 122 77 0; --peach-800: 98 61 0; --peach-900: 74 46 0;
+  --focus: 138 53 39;
 }
 [data-theme="dark"] {
-  --canvas: 14 28 26; --surface: 20 38 35; --raised: 26 48 44;
-  --line: 52 76 70; --muted: 186 200 192; --faint: 24 44 40;
-  --ink-800: 226 234 228; --ink-900: 244 241 231;
-  --pine-50: 20 44 40; --pine-100: 24 58 52; --pine-700: 150 205 188;
-  --brass-100: 74 56 18; --brass-700: 232 200 122;
-  --clay-100: 84 36 26; --clay-700: 240 188 168;
-  --mint-100: 24 64 40; --mint-700: 168 219 184;
-  --sky-100: 28 54 76; --sky-700: 176 208 232;
-  --blush-100: 72 34 56; --blush-700: 232 188 212;
-  --peach-100: 80 46 24; --peach-700: 240 200 168;
-  --focus: 232 200 122;
+  --canvas: 22 26 30; --surface: 30 36 42; --raised: 36 43 50;
+  --line: 58 66 74; --muted: 185 192 199; --faint: 40 47 54;
+  --ink-800: 222 227 231; --ink-900: 238 240 236;
+  --pine-50: 34 44 54; --pine-100: 42 54 66; --pine-700: 185 201 216;
+  --brass-100: 74 40 32; --brass-700: 232 180 166;
+  --clay-100: 80 34 30; --clay-700: 244 190 182;
+  --mint-100: 34 58 40; --mint-700: 172 216 176;
+  --sky-100: 42 54 66; --sky-700: 185 201 216;
+  --blush-100: 66 44 60; --blush-700: 226 190 214;
+  --peach-100: 72 56 24; --peach-700: 240 214 160;
+  --focus: 232 180 166;
 }
 
 @layer base {
   html { @apply scroll-smooth; -webkit-text-size-adjust: 100%; }
   body {
     @apply bg-canvas font-sans text-ink-900 antialiased;
-    /* Faint ledger ruling on warm paper; decorative only. */
-    background-image:
-      linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px),
-      radial-gradient(60rem 34rem at 85% -10%, rgb(var(--brass-200) / 0.35), transparent 60%),
-      radial-gradient(50rem 30rem at -10% 0%, rgb(var(--pine-200) / 0.4), transparent 55%);
-    background-size: 100% 2rem, auto, auto;
-    background-attachment: fixed;
+    line-height: 1.65;
+    overflow-x: clip;
   }
-  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  /* Arabic sets taller and never takes letter-spacing (it breaks joins). */
+  :lang(ar) body, body:lang(ar) { line-height: 1.85; }
+  h1, h2, h3 { @apply font-display; text-wrap: balance; letter-spacing: 0; }
+  :lang(ar) h1, :lang(ar) h2, :lang(ar) h3 { line-height: 1.45; }
   p { text-wrap: pretty; }
-  ::selection { background: rgb(var(--brass-200)); color: rgb(var(--ink-900)); }
+  ::selection { background: rgb(var(--brass-100)); color: rgb(var(--ink-900)); }
   /* One visible keyboard focus indicator everywhere. */
   :where(a, button, summary, input, select, textarea, [role="tab"], [role="menuitem"], [role="radio"], [tabindex]):focus-visible {
-    outline: 3px solid rgb(var(--focus));
+    outline: 2px solid rgb(var(--focus));
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -78,19 +77,21 @@
     }
   }
   @media print {
-    body { background: #fff !important; background-image: none !important; }
+    body { background: #fff !important; }
   }
 }
 
 @layer components {
+  /* Fixed and translated off-canvas until focus: an absolutely positioned
+     sr-only link expands the page width in RTL and clips the shell. */
   .skip-link {
-    @apply sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-pine-700 focus:shadow-pop;
+    position: fixed; top: 0.75rem; inset-inline-start: 0.75rem; z-index: 100;
+    transform: translateY(-300%); opacity: 0; pointer-events: none;
+    @apply rounded-control bg-surface px-4 py-2 text-sm font-semibold text-pine-700 shadow-pop ring-1 ring-line;
   }
-  /* Interactive cards rise slightly; disabled under reduced motion above. */
-  .lift { @apply transition duration-base ease-ledger hover:-translate-y-0.5 hover:shadow-lift; }
-  /* Stamp treatment kept for legacy screens; new code uses Badge/Card. */
-  .sticker { @apply rounded-card border border-line shadow-ledger; }
-  .eyebrow { @apply text-eyebrow uppercase text-brass-700; }
-  /* Double rule under section headings, like a ledger heading. */
-  .ledger-rule { border-bottom: 3px double rgb(var(--line)); }
+  .skip-link:focus-visible { transform: none; opacity: 1; pointer-events: auto; }
+  /* Quiet context line above a title. Plain case, no tracking. */
+  .eyebrow { @apply text-sm font-medium text-muted; }
+  /* Single hairline that closes a heading block. */
+  .ledger-rule { border-bottom: 1px solid rgb(var(--line)); }
 }

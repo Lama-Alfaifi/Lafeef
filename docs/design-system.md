@@ -1,132 +1,150 @@
-# Lafeef design system — "campus ledger" (Phase 6A + 6B)
+# Lafeef design system — "semester table"
 
-Arabic-first, editorial university-club platform. The motif is a shared
-ledger under an arch: warm paper, ruled lines, numbered indexes, stamp-like
-status pills and arch-topped cards. It replaces the pastel/bubbly system
-entirely. Phase 6B rebuilt every president and admin page composition on the
-same tokens/primitives and removed the legacy palette aliases, so the whole
-app (public, auth, student, president, admin) now speaks one system.
+Lafeef (لفيف) means a gathering. University club life gathers around a
+shared timetable: the week, the event hour, the assessment deadline, the
+record of who came. The interface is composed like that table — calm,
+formal and ordered by time and evidence, not decorated with motifs.
 
-## Tokens
+The system replaced the earlier "campus ledger" direction. Nothing in it
+is copied from a template or kit; external references were studied for
+principles only (idea from the subject, plain language, answers paired
+with evidence, controls beside results, no decorative ornament).
 
-Defined as RGB CSS variables in `src/app/globals.css`, exposed in
-`tailwind.config.ts`. Semantic names are the only names: the Phase 6A legacy aliases (`brand`,
-`coral`, `sun`, `cream`, `mist`, `lilac`, `peri`) were deleted in Phase 6B
-after a grep confirmed zero class usage in `src`. The `mint`/`sky`/`blush`/
-`peach` scales remain as documented category/status accent scales (AA pairs
-tested), and `ink-700/800/900` remains the text scale.
+## Principles
 
-| Token | Value | Use |
+- **Start inside the task.** Dashboards open with the person's next
+  obligation or decision, not a hero banner.
+- **Answers carry evidence.** A figure sits beside its label, unit,
+  comparison week and response count. Suppressed analytics stay
+  suppressed and say why.
+- **Space and hairlines separate; boxes are earned.** Sections sit on
+  the page under a serif heading. A bordered surface is reserved for
+  forms, passes and grouped records. Repeated identical cards are not
+  the default container.
+- **Words first.** Navigation is a plain index. Status is a word with a
+  dot, never colour alone. Icons are small, single-colour and always
+  paired with text or an accessible name.
+- **No ornament.** No gradients, glow, glass, arch shapes, numbered
+  eyebrows, tracked uppercase labels, icon chips or resting shadows.
+  Floating layers (menus, dialogs, toasts) are the only shadow.
+- **Motion touches the affected object only** and collapses under
+  `prefers-reduced-motion`.
+
+## Typography
+
+Two voices, both open-licensed (OFL) and loaded with `next/font/google`:
+
+| Role | Face | Notes |
 |---|---|---|
-| `canvas` | `#f6f1e7` warm paper | page background (faint ledger ruling) |
-| `surface` / `raised` | `#fffdf8` / white | cards / inputs, QR pass |
-| `line` | `#ded3be` | hairlines, table rules |
-| `ink-900` / `muted` | `#0c2623` / `#43534f` | text / secondary text (AA on canvas+surface) |
-| `pine-700/800/900` | `#14524c/#0e3c38/#0c2e2b` | primary actions, dark rail/hero |
-| `brass-500/700`, `brass-100` | `#b07c1c/#7a4d0d`, `#f3e3bc` | accents, focus, index numbers, warning tint |
-| `clay-600/700`, `clay-100` | `#b23c22/#8c3220`, `#f7ddd2` | danger |
-| `mint/sky/blush/peach` scales | see globals.css | status/category accents; `700` text on `100` fill is AA |
+| Display (titles, large figures) | **Markazi Text** 500/600/700 | An Arabic+Latin serif pair drawn as partners; formal without calligraphy. Sets small, so display sizes run large. Headings and figures ≥20px only. |
+| Interface (body, tables, forms) | **IBM Plex Sans Arabic** 400/500/600/700 | Its Latin is Plex Sans, so Arabic, English and numerals share one voice. Tabular Latin digits suit tables. |
 
-Type: IBM Plex Sans Arabic first (carries Latin), Plus Jakarta Sans as Latin
-companion. Scale: `text-eyebrow`, body `text-sm/base`, `text-display-sm/md/lg/xl`.
-Numbers use `tabular-nums`. Spacing: `page`, `section`, `gutter`; shell width
-`max-w-shell`, reading width `max-w-reading`. Radius: `control` 10px,
-`card` 16px, `panel` 20px, signature `arch` (28px top / 12px bottom).
-Elevation: `shadow-card`, `shadow-ledger` (offset rule), `shadow-pop`,
-`shadow-soft`. Motion: `duration-fast/base/slow`, `ease-ledger`,
-`animate-rise/slide-up/fade-in/pop`; all disabled under
-`prefers-reduced-motion`.
+Rules: Arabic line-height is taller (body 1.85, headings 1.45);
+letter-spacing is always zero for Arabic (tracking breaks letter
+joins); emphasis is weight, never fake italics. Card and row titles
+stay in the interface face at 600; the serif is for page/section
+titles, club and event names, and headline figures.
 
-Dark mode: no toggle existed and none was added. `[data-theme="dark"]`
-variable values are defined in globals.css for readiness; components using
-semantic tokens will flip, hard-coded hexes (logo, charts) will not.
+## Colour — slate, chalk, brick
 
-## Rules
+Flat colour from campus materials: blackboard slate, limestone chalk,
+brick. Roughly 80% neutrals, 15% slate, 5% brick. Brick is an accent
+(active markers, focus, the rule under a figure), never the primary
+button — slate is — which keeps it distinct from danger red.
 
-- RTL: logical utilities only (`ms/me/ps/pe/start/end/text-start`),
-  `dir="auto"` on user/AI text, `dir="ltr"` on email/password/numbers/week
-  ids. Charts stay LTR and ship an sr-only data table.
-- Colour is never the only status carrier: badges/toasts/alerts pair icon or
-  dot with text; trend arrows pair with sr-only words.
-- Touch targets ≥44px (`min-h-11`) except dense-row `size="sm"` buttons.
-- Visible focus: 3px brass outline via globals.css; do not remove outlines.
-- States: `AsyncView` (loading skeletons / error+retry), `EmptyState`
-  variants (`no-data | no-results | below-threshold | no-permission`),
-  toasts for mutation success/failure, inline `Alert`/`FormError` in forms.
-- Copy: English code/comments/docs; Arabic only in i18n dictionaries. Add
-  every new key to both `en` and `ar` (typed keys enforce parity).
+Tokens are RGB CSS variables in `src/app/globals.css`, exposed in
+`tailwind.config.ts`. Token names are stable API from earlier phases:
+`pine` is the slate action scale, `brass` the brick accent scale,
+`clay` danger, `mint` success, `sky`/`blush`/`peach` muted category
+accents. Key values: canvas `#f5f5f1`, surface `#ffffff`, line
+`#d6d9d4`, ink `#1f2328`, muted `#525a63`, slate-800 `#263342`,
+brick-700 `#8a3527`. Text pairs are AA-checked in
+`tests/designSystem.test.ts`; the focus ring is brick on canvas.
 
-## Component APIs (stable — Phase 6B should reuse, not fork)
+Dark values exist for readiness (`[data-theme="dark"]`); no toggle is
+shipped, as before.
 
-Primitives (`src/components/ui/`), props unchanged from pre-6A unless noted:
+## Form
 
-- `Button {variant: primary|secondary|danger|ghost|ink, size: sm|md|lg, loading}` + `buttonClass(variant,size,extra)` for links.
-- `Card {tone?: AccentName}`, `StatCard {label,value,hint,tone,icon}`, `StatGrid` (2-up at 360px).
-- `SectionCard {title,description,actions,id}`, `SectionHeading` (`ui/Section.tsx`).
-- `FilterBar {label}` — search-first filter row (`ui/FilterBar.tsx`).
-- `Field {label,hint,error}`, `Input/Textarea/Select`, `inputClass`, `FormError`, `PasswordInput {label}`, `SearchInput {value,onChange,label,placeholder}`.
-- `Badge {tone}`, `StatusBadge {status}` (domain status → translated stamp).
-- `Alert {tone: info|success|warning|danger,title,action}`, `EmptyState {title,description,action,icon,variant}`, `ErrorState {message,onRetry}`, `Skeleton/SkeletonCard/SkeletonTable`, `StatePage {icon,title,description,actions,tone}`.
-- `Modal {open,onClose,title,description,size}` (focus trap/Esc/return), `ConfirmDialog {open,title,message,confirmLabel,danger,loading,onConfirm,onCancel}`, `Dropdown {label,trigger,items,align}` (menu keyboard pattern).
-- `Tabs {id,label,items,value,onChange}` + `TabPanel {id,value,active}` (roving tabindex, RTL arrows).
-- `DataTable {columns,rows,rowKey,emptyTitle,emptyDescription,caption?}` — scroll region is focusable/labelled.
-- `Pagination {page,pageCount,onChange,label}`, `LoadMoreButton {hasMore,loading,onClick}`.
-- `ProgressBar {value,max,label,showValue}`, `Avatar {name,src,size}`, `Logo/LogoMark {tone,showArabic}`, `LanguageToggle`, `Breadcrumbs {items}`, `ToastProvider/useToast().toast(message, kind)`.
-- Icons (`ui/Icon.tsx`): stroke set incl. `Globe/Pin/Clock/Qr`; decorative, pair with text or `aria-label`.
+- Radius: controls 4px, cards 6px, panels 8px. Nothing pill-shaped
+  except dots and progress tracks' ends are square.
+- Elevation: none at rest. One shadow for floating layers.
+- Spacing: page sections breathe (`space-y-10`, `mt-section` 3rem);
+  figures and directory entries use wide gutters instead of boxes.
+- Tables: quiet header with an ink rule, ruled rows, caption for
+  assistive tech, focusable scroll region on small screens.
+- Charts: slate/brick/moss/amber series, hairline grid, plain-language
+  summary above, screen-reader data table always.
+- Forms: labels above controls, hints and errors in words, native
+  radios/checkboxes, 44px minimum touch height.
 
-Shell/layout (`src/components/layout/`):
+## Composition by role
 
-- `RoleShell {role}` — guard + pine rail + drawer + mobile tab bar + topbar.
-- `NavList {items,pathname,unread,notificationsHref}` and
-  `MobileTabBar {...,onMenu,menuLabel}` — presentational; icons keyed by
-  href in `navIconFor`, labels via `NAV_LABEL_KEYS`. Add president/admin
-  routes there, never keyed by English label.
-- `PageHeader {title,description,actions,eyebrow?}`.
-- `useUnreadCount(uid)` hook (`src/hooks/`).
+- **Public:** one statement, live figures as a table of numbers, roles
+  as prose columns, clubs as directory entries, events as a schedule
+  with the date first. The offer and next step read in seconds.
+- **Auth:** a quiet statement column beside the form on wide screens;
+  the form alone, set like a document, on phones. The privacy line is
+  part of the layout.
+- **Student:** greeting as a heading, obligations first (assignments,
+  open assessments), figures as a ruled row, upcoming events as a
+  schedule, suggested clubs as directory entries.
+- **President / admin:** plain index rail, serif page title with a
+  plain description, figures with evidence, sections unboxed, tables
+  and lists doing the work. Controls stay beside the results they
+  filter; totals reconcile after filtering.
 
-Feature components: `ClubCard`, `AuthCard`, `AssessmentForm {assessment,
-clubName,onSubmit}` (native radio groups; privacy copy at foot — do not
-weaken), `EventCalendar`, `EventPassPanel` (token never rendered as text),
-`NotificationsView` + split-out `AssignmentsPanel {uid}`, `ProfileView`,
-`SupportButton`, `EmailVerificationGate`, `ClubGate` (render-prop
-`(club, reloadClub)` unchanged), `ChartCard {title,description,actions,
-loading,empty,emptyText,summary?}`, `SimpleBarChart/TrendChart` (sr-only
-data tables built in), `MetricCard/MetricList`, `AsyncView {loading,error,
-onRetry,rows}`.
+Mobile is recomposed, not shrunk: bottom tab bar with the first
+destinations plus the full index in a drawer, figures two across,
+schedule rows keep the date column, tables scroll in a labelled
+region.
 
-## Phase 6B final state (president/admin)
+## States and accessibility
 
-- Every president route (dashboard, members, requests, events, hours,
-  announcements, activities, assessments, analytics, insights,
-  recommendations, settings, notifications, profile) and every admin route
-  (dashboard, clubs, users/roles, categories, events, analytics, reports,
-  notifications, settings) is composed from `PageHeader` (role eyebrow),
-  `SectionCard`/`SectionHeading`, `StatGrid`, `FilterBar`, `DataTable`
-  with `caption`, and `EmptyState` variants. Search/filter empties use
-  `no-results`; suppressed analytics use `below-threshold` and never render
-  suppressed values; stale-week, comparison-week and suppressed-choice
-  labels render as text badges, never colour alone.
-- Legacy ad-hoc styling is gone app-wide: a contract test
-  (`tests/designSystem6B.test.ts`) greps `src` for `bg-white`, `text-slate-*`
-  (and bg/border/ring/divide slate), `rounded-3xl`, `font-black` and the
-  deleted alias classes, and for the old ad-hoc chart hexes. Remaining hex
-  literals are the justified ones: logo artwork (`ui/Logo.tsx`), chart
-  palette/grid/tooltip colours (`features/BarChart.tsx`, `TrendChart.tsx`,
-  `utils/accent.ts` `CHART_COLORS`), the global-error fallback and the
-  theme-color meta — all from the token palette above.
-- Mixed components were split without behaviour change: `ItemsManager`
-  (container) → `items/ItemForm`, `items/ItemsTable`, `items/ScannerPanel`;
-  `AnnouncementsManager` → `announcements/AnnouncementForm`,
-  `announcements/AnnouncementList`; admin clubs → `admin/AssignPresidentModal`.
-  `DataTable` gained an optional `emptyVariant` prop (back-compatible).
-- The admin dashboard no longer imports Firestore directly (the audit flag
-  was already resolved before 6B): it reads only through `src/services/*`,
-  and a contract test keeps `firebase/*` imports out of `src/app` and
-  `src/components`. No API/Firestore contract, permission, pagination,
-  export, QR or privacy semantics changed in 6B; the club report export
-  button is now always visible on president analytics instead of only in
-  the below-threshold state (same export contract).
-- Charts keep their sr-only data tables; metric pickers are native
-  checkbox groups in a `fieldset`; tabs always pair with `TabPanel`;
-  expanders expose `aria-expanded`/`aria-controls`. New copy
-  (`ui.filters`, `privacy.below.*`) exists in both `en` and `ar`.
+Loading skeletons, empty / no-results / below-threshold /
+no-permission empty states, inline errors with retry, toasts for
+mutation results, and success screens are distinct and worded, never
+colour-only. RTL uses logical utilities throughout; user/AI text is
+`dir="auto"`, technical values stay LTR, charts stay LTR with an
+sr-only table. Focus is a 2px brick outline everywhere.
+
+## Copy and code language
+
+English in code, comments and docs; Arabic only in i18n dictionaries
+and user-facing copy. Every new key lands in both `en` and `ar`.
+
+## Visual layer and mobile containment
+
+Text never carries a screen alone. The landing opening pairs the
+statement with an original drawn scene — members at one table under
+the week timetable (`SemesterTableScene`) — and club entries carry
+identity marks (or the club's own cover image), events a ruled date
+block, and dashboards a decision-first lead: the headline figure,
+its participation bar, the week rhythm, and the actions waiting,
+before any secondary figures. Visuals encode identity, time, or
+evidence; none is filler.
+
+Mobile containment rules, learned from screenshot review: the skip
+link is fixed and translated off-canvas until focus (an absolutely
+positioned sr-only link expands RTL pages); the topbar keeps only
+menu, mark, language, notifications, and account on phones (support
+lives in the drawer); filter selects share one row under the search;
+and table scroll regions are LTR containers around a locale-direction
+table, so wide RTL tables scroll internally instead of expanding
+the page. Scores are LRM-isolated so "4.5 / 5" reads correctly in
+Arabic text.
+
+## Second visual pass: identity, evidence, orientation
+
+Visual presence grows through a shared index (`VisualIndex`), never
+through decoration. Deterministic timetable motifs identify clubs and
+categories (the club's own cover/logo always wins when present);
+five-part ruled scales show scores out of five; ten-tick evidence bars
+show participation/completion; capped count ticks make small counts
+scannable beside the numeral. Role pathways on the landing are drawn
+as practical routes with one-color icons, auth carries the semester
+table scene beside the form, reports open with a document mark, and
+empty/privacy/search states use formal table-and-record artwork.
+Charts mark the scale maximum with a dashed brick reference line.
+Every visual is labelled or decorative-hidden, colour never carries
+meaning alone, and mobile layouts recompose rather than shrink.

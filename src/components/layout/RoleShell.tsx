@@ -9,7 +9,7 @@ import { Dropdown, type DropdownItem } from "@/components/ui/Dropdown";
 import { SupportButton } from "@/components/features/SupportButton";
 import { BellIcon, MenuIcon, XIcon } from "@/components/ui/Icon";
 import { LanguageToggle } from "@/components/ui/LanguageToggle";
-import { Logo } from "@/components/ui/Logo";
+import { Logo, LogoMark } from "@/components/ui/Logo";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { RoleGuard } from "@/lib/auth/RoleGuard";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -27,7 +27,7 @@ const ROLE_KEY: Record<Role, MessageKey> = {
 };
 
 /**
- * App shell: dark pine rail (desktop), drawer + bottom tab bar (mobile),
+ * App shell: quiet index rail (desktop), drawer + bottom tab bar (mobile),
  * topbar with language/support/notifications/account. Permission and data
  * stay in RoleGuard/useUnreadCount; this component only composes them.
  */
@@ -83,12 +83,11 @@ function Shell({ role, children }: { role: Role; children: React.ReactNode }) {
   ];
 
   const railHead = (
-    <div className="px-5 pb-4 pt-6">
+    <div className="border-b border-line px-5 pb-5 pt-6">
       <Link href="/" aria-label={t("common.homeAria")} className="inline-block rounded-control">
-        <Logo tone="light" />
+        <Logo />
       </Link>
-      <p className="mt-4 text-eyebrow uppercase text-brass-200">{t("shell.workspace")}</p>
-      <p className="mt-1 inline-block rounded-full border border-brass-400/50 px-3 py-1 text-xs font-bold text-canvas">{roleLabel}</p>
+      <p className="mt-4 text-sm text-muted">{t("shell.workspace")} · <span className="font-semibold text-ink-900">{roleLabel}</span></p>
     </div>
   );
 
@@ -96,36 +95,37 @@ function Shell({ role, children }: { role: Role; children: React.ReactNode }) {
     <div className="min-h-screen lg:flex">
       <a href="#main" className="skip-link">{t("common.skip")}</a>
 
-      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 overflow-y-auto bg-pine-900 shadow-pop lg:block">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto border-e border-line bg-surface lg:block">
         {railHead}
         <NavList items={items} pathname={pathname} unread={unread} notificationsHref={notifHref} />
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 animate-fade-in bg-pine-900/60" onClick={() => setOpen(false)} aria-hidden="true" />
-          <aside role="dialog" aria-modal="true" aria-label={t("shell.navDialog")} className="relative h-full w-80 max-w-[88vw] animate-slide-up overflow-y-auto rounded-e-panel bg-pine-900 shadow-pop">
+          <div className="absolute inset-0 animate-fade-in bg-ink-900/50" onClick={() => setOpen(false)} aria-hidden="true" />
+          <aside role="dialog" aria-modal="true" aria-label={t("shell.navDialog")} className="relative h-full w-80 max-w-[88vw] animate-slide-up overflow-y-auto border-e border-line bg-surface">
             <div className="flex items-start justify-between pe-4">
               {railHead}
-              <button ref={closeRef} className="mt-5 flex min-h-11 min-w-11 items-center justify-center rounded-control text-canvas hover:bg-pine-800" onClick={() => setOpen(false)} aria-label={t("shell.closeMenu")}><XIcon /></button>
+              <button ref={closeRef} className="mt-5 flex min-h-11 min-w-11 items-center justify-center rounded-control text-muted hover:bg-faint hover:text-ink-900" onClick={() => setOpen(false)} aria-label={t("shell.closeMenu")}><XIcon /></button>
             </div>
             <NavList items={items} pathname={pathname} unread={unread} notificationsHref={notifHref} />
+            <div className="border-t border-line px-5 py-4"><SupportButton /></div>
           </aside>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-md">
-          <div className="mx-auto flex w-full max-w-shell items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
-            <button ref={menuButtonRef} className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-surface text-ink-900 shadow-card hover:bg-faint lg:hidden" onClick={() => setOpen(true)} aria-label={t("shell.openMenu")} aria-expanded={open}><MenuIcon /></button>
-            <Link href="/" className="rounded-control lg:hidden" aria-label={t("common.homeAria")}><Logo showArabic={false} /></Link>
-            <p className="hidden text-eyebrow uppercase text-muted lg:block">{roleLabel} · {t("shell.workspace")}</p>
-            <div className="ms-auto flex items-center gap-2">
+        <header className="sticky top-0 z-30 border-b border-line bg-canvas">
+          <div className="mx-auto flex w-full max-w-shell items-center justify-between gap-1.5 px-3 py-2.5 sm:gap-2 sm:px-6">
+            <button ref={menuButtonRef} className="flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink-900 hover:bg-faint lg:hidden" onClick={() => setOpen(true)} aria-label={t("shell.openMenu")} aria-expanded={open}><MenuIcon /></button>
+            <Link href="/" className="flex min-h-11 min-w-11 items-center justify-center rounded-control lg:hidden" aria-label={t("common.homeAria")}><LogoMark className="h-9 w-9" /></Link>
+            <p className="hidden text-sm text-muted lg:block">{roleLabel} · {t("shell.workspace")}</p>
+            <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
               <LanguageToggle />
-              <SupportButton compact />
-              <Link href={notifHref} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-surface text-pine-700 shadow-card transition duration-fast hover:border-brass-400 hover:bg-faint" aria-label={unread ? t("shell.notificationsAriaUnread", { n: unread }) : t("shell.notificationsAria")}>
+              <SupportButton compact className="hidden sm:block" />
+              <Link href={notifHref} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-control text-pine-800 transition duration-fast hover:bg-faint" aria-label={unread ? t("shell.notificationsAriaUnread", { n: unread }) : t("shell.notificationsAria")}>
                 <BellIcon />
-                {unread > 0 && <span aria-hidden="true" className="absolute -end-1 -top-1 rounded-full bg-clay-600 px-1.5 text-[10px] font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
+                {unread > 0 && <span aria-hidden="true" className="absolute end-0 top-0 rounded-control bg-clay-700 px-1.5 text-[10px] font-semibold tabular-nums text-white">{unread > 99 ? "99+" : unread}</span>}
               </Link>
               <Dropdown
                 label={t("shell.accountMenu")}
@@ -143,7 +143,7 @@ function Shell({ role, children }: { role: Role; children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-shell flex-1 px-4 py-6 pb-24 focus:outline-none sm:px-6 lg:pb-10">
+        <main id="main" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-shell flex-1 px-4 py-6 pb-24 focus:outline-none sm:px-8 sm:py-8 lg:pb-14">
           {crumbs.length > 0 && <Breadcrumbs items={crumbs} />}
           {children}
         </main>

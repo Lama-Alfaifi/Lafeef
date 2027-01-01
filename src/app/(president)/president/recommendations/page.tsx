@@ -116,10 +116,10 @@ function Recommendations({ clubId }: { clubId: string }) {
                           </Select>
                         </div>
                         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-                          <div><dt className="text-eyebrow uppercase text-muted">{t("rec.f.problem")}</dt><dd dir="auto" className="mt-1 break-words leading-relaxed text-ink-800">{r.problem}</dd></div>
-                          <div><dt className="text-eyebrow uppercase text-muted">{t("rec.f.evidence")}</dt><dd dir="auto" className="mt-1 break-words leading-relaxed text-ink-800">{r.evidence}</dd></div>
-                          <div><dt className="text-eyebrow uppercase text-muted">{t("rec.f.recommendation")}</dt><dd dir="auto" className="mt-1 break-words leading-relaxed text-ink-800">{r.recommendation}</dd></div>
-                          <div><dt className="text-eyebrow uppercase text-muted">{t("rec.f.goal")}</dt><dd dir="auto" className="mt-1 break-words leading-relaxed text-ink-800">{r.expectedGoal}</dd></div>
+                          <div><dt className="eyebrow text-muted">{t("rec.f.problem")}</dt><dd dir="auto" className="mt-1 break-words leading-relaxed text-ink-800">{r.problem}</dd></div>
+                          <div><dt className="eyebrow text-muted">{t("rec.f.evidence")}</dt><dd dir="auto" className="mt-1 break-words leading-relaxed text-ink-800">{r.evidence}</dd></div>
+                          <div><dt className="eyebrow text-muted">{t("rec.f.recommendation")}</dt><dd dir="auto" className="mt-1 break-words leading-relaxed text-ink-800">{r.recommendation}</dd></div>
+                          <div><dt className="eyebrow text-muted">{t("rec.f.goal")}</dt><dd dir="auto" className="mt-1 break-words leading-relaxed text-ink-800">{r.expectedGoal}</dd></div>
                         </dl>
                         <Improvement rec={r} analytics={data.analytics} />
                       </Card>
@@ -140,7 +140,7 @@ export default function Page() {
   const { t } = useI18n();
   return (
     <>
-      <PageHeader eyebrow={t("role.president")} title={t("nav.recommendations")} description={t("rec.desc")} />
+      <PageHeader title={t("nav.recommendations")} description={t("rec.desc")} />
       <ClubGate>{(club) => <Recommendations clubId={club.id} />}</ClubGate>
     </>
   );

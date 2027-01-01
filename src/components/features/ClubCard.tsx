@@ -1,48 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, StatusBadge } from "@/components/ui/Badge";
-import { ArrowIcon } from "@/components/ui/Icon";
+import { StatusBadge } from "@/components/ui/Badge";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import type { Club, MembershipStatus } from "@/types";
-import { accentFor } from "@/utils/accent";
-import { cn, initials } from "@/utils/format";
+import { CategoryMotif, ClubIdentityMark } from "@/components/features/VisualIndex";
 
-/** Club discovery card: arch header, identity, status stamps, footer slot. */
+/**
+ * Club directory entry: name set as a heading, category as a plain line,
+ * description as prose. Reads as an index entry, not a product card.
+ */
 export function ClubCard({ club, categoryName, membershipStatus, footer }: { club: Club; categoryName?: string; membershipStatus?: MembershipStatus; footer?: React.ReactNode }) {
   const { t } = useI18n();
-  const a = accentFor(club.name);
   return (
-    <article className="lift flex h-full flex-col overflow-hidden rounded-arch border border-line bg-surface shadow-card">
-      <div aria-hidden="true" className={cn("relative h-20 shrink-0", a.softBg)}>
-        <span className={cn("absolute end-8 top-0 h-16 w-12 rounded-b-full border border-current opacity-30", a.text)} />
-        <span className={cn("absolute end-24 top-0 h-10 w-8 rounded-b-full border border-current opacity-20", a.text)} />
-      </div>
-      <div className="flex flex-1 flex-col p-5 pt-0">
-        <div className="flex items-end gap-3">
-          {club.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img loading="lazy" decoding="async" src={club.logoUrl} alt="" className="-mt-7 h-14 w-12 rounded-t-full rounded-b-control object-cover ring-2 ring-surface" />
-          ) : (
-            <span aria-hidden="true" className={cn("-mt-7 flex h-14 w-12 shrink-0 items-center justify-center rounded-t-full rounded-b-control font-display text-lg font-bold ring-2 ring-surface", a.softBg, a.text)}>{initials(club.name)}</span>
+    <article className="flex h-full flex-col border-t-2 border-ink-900 pt-4">
+      {club.coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img loading="lazy" decoding="async" src={club.coverUrl} alt="" className="mb-4 h-28 w-full rounded-control border border-line object-cover" />
+      ) : (
+        <div aria-hidden="true" className="relative mb-4 h-28 overflow-hidden rounded-control border border-line bg-surface">
+          <CategoryMotif seed={`${club.name}-${categoryName ?? ""}`} className="absolute inset-0 h-full w-full" />
+        </div>
+      )}
+      <div className="flex items-start gap-3">
+        <ClubIdentityMark name={club.name} logoUrl={club.logoUrl} />
+        <div className="min-w-0">
+          <h3 className="font-display text-2xl font-semibold leading-snug">
+            <Link href={`/clubs/${club.id}`} dir="auto" title={club.name} className="break-words text-ink-900 underline-offset-4 hover:text-brass-700 hover:underline">{club.name}</Link>
+          </h3>
+          {(categoryName || membershipStatus) && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              {categoryName && <span className="inline-flex items-center gap-2"><CategoryMotif seed={categoryName} className="h-5 w-10" /><span dir="auto">{categoryName}</span></span>}
+              {membershipStatus && <StatusBadge status={membershipStatus} />}
+            </p>
           )}
-          <div className="min-w-0 pt-2">
-            <Link href={`/clubs/${club.id}`} dir="auto" title={club.name} className="block break-words font-bold leading-snug text-ink-900 underline-offset-4 hover:text-pine-700 hover:underline">{club.name}</Link>
-          </div>
         </div>
-        {(categoryName || membershipStatus) && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {categoryName && <Badge tone="blue">{categoryName}</Badge>}
-            {membershipStatus && <StatusBadge status={membershipStatus} />}
-          </div>
-        )}
-        <p dir="auto" className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-muted">{club.description}</p>
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
-          <Link href={`/clubs/${club.id}`} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-bold text-pine-700 underline-offset-4 hover:underline">
-            {t("cl.view")} <ArrowIcon className="h-4 w-4 rtl:rotate-180" />
-          </Link>
-          {footer}
-        </div>
+      </div>
+      <p dir="auto" className="mt-3 line-clamp-2 flex-1 text-[15px] leading-relaxed text-muted">{club.description}</p>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <Link href={`/clubs/${club.id}`} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-pine-800 underline-offset-4 hover:underline">
+          {t("cl.view")}
+        </Link>
+        {footer}
       </div>
     </article>
   );

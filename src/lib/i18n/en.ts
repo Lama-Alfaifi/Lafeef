@@ -83,6 +83,8 @@ export const baseEn = {
     "Lafeef brings every university club into one place: discover clubs, join events, share confidential weekly feedback shown only in aggregate and watch your club improve.",
   "landing.hero.cta": "Create your account",
   "landing.hero.have": "I already have one",
+  "landing.scene.aria": "Club members gathered at one table under the week timetable",
+  "landing.scene.caption": "The club week, on one table",
   "landing.sticker.students": "Students on Lafeef",
   "landing.numbers.title": "The community right now",
   "landing.numbers.failed": "Live numbers are unavailable at the moment. Try again in a few minutes.",

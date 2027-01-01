@@ -38,7 +38,7 @@ export function EventCalendar({ events }: { events: CalendarEvent[] }) {
           <h2 className="font-bold text-ink-900" aria-live="polite">{title}</h2>
           <button type="button" onClick={() => move(1)} aria-label={t("cal.next")} className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-surface hover:bg-faint"><ChevronIcon /></button>
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold uppercase tracking-wide text-muted">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-muted">
           {weekdays.map((d, i) => <div key={i} className="py-1">{d}</div>)}
         </div>
         <div className="grid grid-cols-7 gap-1">

@@ -75,11 +75,11 @@ export function AssessmentForm({ assessment, clubName, onSubmit }: { assessment:
   if (done)
     return (
       <div className="py-8 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-14 items-center justify-center rounded-t-full rounded-b-control border border-mint-200 bg-mint-100 text-mint-700 [&>svg]:h-7 [&>svg]:w-7"><CheckIcon /></div>
+        <div className="mb-4 flex justify-center text-mint-700 [&>svg]:h-8 [&>svg]:w-8"><CheckIcon /></div>
         <h2 ref={headingRef} tabIndex={-1} className="text-display-sm text-ink-900 focus:outline-none">{t("af.thanks")}</h2>
         <p dir="auto" className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">{t("af.thanksBody", { club: clubName })}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/assessment" className="inline-flex min-h-11 items-center rounded-control bg-pine-700 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-pine-800">{t("asm.backToList")}</Link>
+          <Link href="/assessment" className="inline-flex min-h-11 items-center rounded-control bg-pine-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-pine-800">{t("asm.backToList")}</Link>
           <Link href="/home" className="inline-flex min-h-11 items-center rounded-control bg-surface px-5 py-2.5 text-sm font-semibold text-ink-900 ring-1 ring-line hover:bg-faint">{t("af.goHome")}</Link>
         </div>
       </div>
@@ -93,7 +93,7 @@ export function AssessmentForm({ assessment, clubName, onSubmit }: { assessment:
         <fieldset className="space-y-4">
           <legend className="w-full">
             <span className="eyebrow">{t(q.required ? "af.qOf" : "af.qOfOptional", { n: step + 1, total })}</span>
-            <h2 ref={headingRef} tabIndex={-1} dir="auto" className="mt-2 text-xl font-bold leading-relaxed text-ink-900 focus:outline-none">{q.text}</h2>
+            <h2 ref={headingRef} tabIndex={-1} dir="auto" className="mt-2 font-display text-3xl font-semibold leading-snug text-ink-900 focus:outline-none">{q.text}</h2>
           </legend>
 
           {q.type === "rating" && (
@@ -108,8 +108,8 @@ export function AssessmentForm({ assessment, clubName, onSubmit }: { assessment:
                       className="peer sr-only"
                     />
                     <span className={cn(
-                      "flex h-14 w-12 items-center justify-center rounded-t-full rounded-b-control border text-lg font-bold tabular-nums transition duration-fast peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-brass-600 peer-focus-visible:outline-offset-2",
-                      answers[q.id] === n ? "border-pine-700 bg-pine-700 text-white shadow-soft" : "border-line bg-surface text-ink-900 hover:border-brass-400 hover:bg-brass-50",
+                      "flex h-14 w-12 items-center justify-center border font-display text-2xl font-semibold tabular-nums transition duration-fast peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-brass-600 peer-focus-visible:outline-offset-2",
+                      answers[q.id] === n ? "border-pine-700 bg-pine-700 text-white" : "border-line bg-surface text-ink-900 hover:border-muted",
                     )}>{n}</span>
                   </label>
                 ))}
@@ -121,7 +121,7 @@ export function AssessmentForm({ assessment, clubName, onSubmit }: { assessment:
           {q.type === "multiple_choice" && (
             <div role="radiogroup" aria-label={q.text} className="space-y-2">
               {q.options?.map((o) => (
-                <label key={o} dir="auto" className={cn("flex min-h-12 cursor-pointer items-center gap-3 rounded-card border px-4 py-3 text-sm font-medium transition duration-fast", answers[q.id] === o ? "border-pine-600 bg-pine-50 text-ink-900 shadow-[inset_3px_0_0_0_rgb(var(--brass-500))]" : "border-line bg-surface hover:border-brass-400 hover:bg-brass-50")}>
+                <label key={o} dir="auto" className={cn("flex min-h-12 cursor-pointer items-center gap-3 border px-4 py-3 text-[15px] transition duration-fast", answers[q.id] === o ? "border-pine-700 bg-pine-50 font-semibold text-ink-900" : "border-line bg-surface hover:border-muted")}>
                   <input type="radio" name={q.id} checked={answers[q.id] === o} onChange={() => set(q.id, o)} className="h-5 w-5 shrink-0 accent-pine-700" /> {o}
                 </label>
               ))}
@@ -139,11 +139,11 @@ export function AssessmentForm({ assessment, clubName, onSubmit }: { assessment:
         <div>
           <h2 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-ink-900 focus:outline-none">{t("af.review")}</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted">{t("af.reviewHint")}</p>
-          <ol className="mt-4 divide-y divide-line rounded-card border border-line bg-surface">
+          <ol className="mt-4 divide-y divide-line border-y border-line">
             {questions.map((item, i) => {
               const shown = answerOf(item, answers, t);
               return (
-                <li key={item.id} className="flex items-start justify-between gap-3 px-4 py-3">
+                <li key={item.id} className="flex items-start justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <p dir="auto" className="text-sm text-muted">{i + 1}. {item.text}</p>
                     <p dir="auto" className={cn("mt-0.5 break-words text-sm font-medium", shown.empty ? "text-clay-700" : "text-ink-900")}>{shown.text}</p>

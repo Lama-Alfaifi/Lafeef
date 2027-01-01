@@ -1,7 +1,7 @@
 import { cn } from "@/utils/format";
 
 export const inputClass =
-  "min-h-11 w-full rounded-control border border-line bg-raised px-3.5 py-2.5 text-base text-ink-900 placeholder:text-muted transition duration-fast hover:border-brass-400 focus:border-pine-600 focus:outline-none focus:ring-2 focus:ring-pine-600/25 disabled:bg-faint disabled:text-muted aria-[invalid=true]:border-clay-600 sm:text-sm";
+  "min-h-11 w-full rounded-control border border-line bg-raised px-3.5 py-2.5 text-base text-ink-900 placeholder:text-muted transition duration-fast hover:border-muted focus:border-pine-700 focus:outline-none focus:ring-1 focus:ring-pine-700 disabled:bg-faint disabled:text-muted aria-[invalid=true]:border-clay-600 sm:text-sm";
 
 /**
  * Label + control + hint/error. Wrapping in <label> keeps the association

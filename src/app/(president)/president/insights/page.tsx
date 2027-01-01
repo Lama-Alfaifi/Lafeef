@@ -67,7 +67,7 @@ function Insights({ clubId }: { clubId: string }) {
         const strengths = items.filter((i) => i.kind === "strength");
         const areas = items.filter((i) => i.kind === "area_for_improvement");
         return (
-          <div className="space-y-6">
+          <div className="space-y-10">
             <FilterBar label={t("ui.filters")}>
               <Select className="max-w-xs" value={a.weekId} onChange={(e) => setWeek(e.target.value)} aria-label={t("ins.weekAria")}>
                 {data.analytics.map((x) => <option key={x.weekId} value={x.weekId}>{x.weekId}</option>)}
@@ -148,7 +148,7 @@ export default function Page() {
   const { t } = useI18n();
   return (
     <>
-      <PageHeader eyebrow={t("role.president")} title={t("ins.title")} description={t("ins.desc")} />
+      <PageHeader title={t("ins.title")} description={t("ins.desc")} />
       <ClubGate>{(club) => <Insights clubId={club.id} />}</ClubGate>
     </>
   );

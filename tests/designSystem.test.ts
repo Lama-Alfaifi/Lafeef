@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NAV } from "@/components/layout/nav";
 
@@ -72,13 +72,32 @@ describe("design system structure", () => {
   });
 
   it("charts ship a screen-reader data table", () => {
-    expect(read("src/components/features/BarChart.tsx")).toContain('className="sr-only"');
-    expect(read("src/components/features/TrendChart.tsx")).toContain('className="sr-only"');
+    expect(read("src/components/features/BarChart.tsx")).toContain('className="sr-only [max-width:1px] [table-layout:fixed]"');
+    expect(read("src/components/features/TrendChart.tsx")).toContain('className="sr-only [max-width:1px] [table-layout:fixed]"');
   });
 
   it("language toggle uses an icon, not an emoji", () => {
     const toggle = read("src/components/ui/LanguageToggle.tsx");
     expect(toggle).toContain("GlobeIcon");
     expect(toggle).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
+  });
+});
+
+describe("semester table identity", () => {
+  it("uses the formal serif display face and drops the generic sans", () => {
+    const layout = read("src/app/layout.tsx");
+    expect(layout).toContain("Markazi_Text");
+    expect(layout).toContain("IBM_Plex_Sans_Arabic");
+    expect(layout).not.toContain("Plus_Jakarta_Sans");
+  });
+
+  it("keeps decorative template tells out of the interface", () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.(tsx|css)$/.test(e.name) ? [`${dir}/${e.name}`] : [],
+      );
+    const banned = /rounded-arch|rounded-t-full|backdrop-blur|bg-gradient|uppercase tracking/;
+    const offenders = walk("src").filter((f) => banned.test(read(f)));
+    expect(offenders).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@ const defaultDateLocale = () =>
   currentLocale() === "ar" ? "ar-u-nu-latn" : "en-GB";
 
 export function formatScore(value: number | null | undefined, max = 5): string {
-  return value == null ? "—" : `${value.toFixed(1)} / ${max}`;
+  return value == null ? "—" : `\u200e${value.toFixed(1)} / ${max}\u200e`;
 }
 
 export function formatPercent(ratio: number | null | undefined): string {
@@ -20,9 +20,9 @@ export function formatDate(ms: number, locale = defaultDateLocale()): string {
 }
 
 export function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
+  const all = name.split(/\s+/).filter(Boolean);
+  const words = all.filter((w) => !["نادي", "club", "the"].includes(w.toLowerCase()));
+  return (words.length ? words : all)
     .slice(0, 2)
     .map((p) => p[0]!.toUpperCase())
     .join("");

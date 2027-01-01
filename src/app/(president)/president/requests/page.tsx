@@ -43,7 +43,7 @@ function Requests({ clubId }: { clubId: string }) {
 
   return (
     <>
-      <PageHeader eyebrow={t("role.president")} title={t("nav.membershipRequests")} description={t("req.desc", { n: pending.length })} />
+      <PageHeader title={t("nav.membershipRequests")} description={t("req.desc", { n: pending.length })} />
       <AsyncView loading={loading} error={error} onRetry={reload}>
         <DataTable
           rows={pager.items} rowKey={(m) => m.userId} caption={t("nav.membershipRequests")} emptyTitle={t("req.empty.title")} emptyDescription={t("req.empty.desc")}

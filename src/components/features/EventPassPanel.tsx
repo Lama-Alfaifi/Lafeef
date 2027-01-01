@@ -33,7 +33,7 @@ export function EventPassPanel({ eventId }: { eventId: string }) {
   if (!pass) return <p role="status" className="mt-3 text-sm text-muted">{t("pass.preparing")}</p>;
 
   return (
-    <div className="mt-3 flex flex-col items-center gap-2 rounded-arch border border-line bg-raised p-5 shadow-card">
+    <div className="mt-3 flex flex-col items-center gap-2 rounded-card border border-line bg-raised p-5">
       <canvas ref={canvasRef} aria-label={t("pass.qrAria")} />
       <p className="text-center text-sm font-medium text-ink-900">{t("pass.show")}</p>
       <p className="sr-only">{t("pass.srHint")}</p>

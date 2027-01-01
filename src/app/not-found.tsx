@@ -12,7 +12,7 @@ export default function NotFound() {
       icon={<CompassIcon />}
       title={t("nf.title")}
       description={t("nf.desc")}
-      actions={<Link href="/" className="inline-flex min-h-11 items-center rounded-control bg-pine-700 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-pine-800">{t("gerr.home")}</Link>}
+      actions={<Link href="/" className="inline-flex min-h-11 items-center rounded-control bg-pine-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-pine-800">{t("gerr.home")}</Link>}
     />
   );
 }

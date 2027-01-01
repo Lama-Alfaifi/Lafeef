@@ -99,7 +99,6 @@ function Assessments({ club }: { club: Club }) {
   return (
     <>
       <PageHeader
-        eyebrow={t("role.president")}
         title={t("nav.weeklyAssessments")}
         description={t("pa.desc")}
         actions={!hasThisWeek ? <Button loading={busy === "gen"} onClick={generate}>{t("pa.generate")}</Button> : undefined}

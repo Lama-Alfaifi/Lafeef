@@ -57,7 +57,7 @@ export default function AdminUsersPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t("role.admin")} title={t("au.title")} description={t("au.desc")} />
+      <PageHeader title={t("au.title")} description={t("au.desc")} />
       <FilterBar label={t("ui.filters")}>
         <SearchInput value={q} onChange={setQ} label={t("au.search")} placeholder={t("au.searchPh")} />
         <Select value={role} onChange={(e) => setRole(e.target.value)} aria-label={t("au.filterRole")}>

@@ -16,6 +16,7 @@ import { listOpenAssessmentsFor } from "@/services/assessments";
 import { listClubs } from "@/services/clubs";
 import { listMyMemberships } from "@/services/memberships";
 import { estimateMinutes } from "@/utils/assessmentFlow";
+import { ClubIdentityMark } from "@/components/features/VisualIndex";
 
 export default function AssessmentPage() {
   const { t, locale } = useI18n();
@@ -43,13 +44,13 @@ export default function AssessmentPage() {
         ) : (
           <div className="space-y-4">
             {pending > 0 ? <Alert tone="info">{pluralize(locale, pending, PLURALS.assessmentsWaiting)}</Alert> : <Alert tone="success">{t("asm.caughtUp")}</Alert>}
-            <ul className="grid gap-4 md:grid-cols-2">
+            <ul className="grid gap-x-8 gap-y-8 md:grid-cols-2">
               {data.items.map(({ assessment, submitted }) => (
                 <li key={assessment.id}>
-                  <Card className="flex h-full flex-col rounded-arch">
+                  <Card className="flex h-full flex-col rounded-card">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h2 dir="auto" className="break-words font-bold text-ink-900">{data.names.get(assessment.clubId) ?? t("club.fallback")}</h2>
+                        <div className="flex items-center gap-3"><ClubIdentityMark name={data.names.get(assessment.clubId) ?? t("club.fallback")} /><h2 dir="auto" className="break-words font-display text-2xl font-semibold text-ink-900">{data.names.get(assessment.clubId) ?? t("club.fallback")}</h2></div>
                         <p className="mt-1 text-sm text-muted">
                           {assessment.weekId} · {pluralize(locale, assessment.questions.length, PLURALS.questions)} · {t("asm.minutes", { n: estimateMinutes(assessment.questions) })}
                         </p>

@@ -4,7 +4,7 @@ import type { MessageKey } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/utils/format";
 
-// Stamp-like pill: tinted fill, hairline edge, dot + text (never colour alone).
+// Quiet status marker: tinted fill, dot + text (never colour alone).
 const tones = {
   gray: "border-line bg-faint text-muted",
   green: "border-mint-200 bg-mint-100 text-mint-700",
@@ -19,7 +19,7 @@ export type Tone = keyof typeof tones;
 
 export function Badge({ tone = "gray", children }: { tone?: Tone; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-control border px-2 py-0.5 text-xs font-medium", tones[tone])}>
       <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
       {children}
     </span>

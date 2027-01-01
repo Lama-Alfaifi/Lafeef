@@ -22,7 +22,7 @@ export function Pagination({ page, pageCount, onChange, label }: { page: number;
           <button
             key={p}
             type="button"
-            className={cn(btn, p === page ? "bg-pine-700 font-bold text-white shadow-soft" : "border border-line bg-surface hover:bg-faint")}
+            className={cn(btn, p === page ? "bg-pine-700 font-bold text-white" : "border border-line bg-surface hover:bg-faint")}
             aria-current={p === page ? "page" : undefined}
             aria-label={t("ui.page", { n: p })}
             onClick={() => onChange(p)}

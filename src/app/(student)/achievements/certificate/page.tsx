@@ -63,24 +63,24 @@ export default function CertificatePage() {
             </div>
 
             <Alert tone="info">{t("cert.selfNote")}</Alert>
-            <div id="certificate" className="mx-auto max-w-3xl rounded-arch border border-line bg-surface p-8 text-center shadow-card sm:p-12">
+            <div id="certificate" className="mx-auto max-w-3xl border border-ink-900 bg-surface p-8 text-center outline outline-1 outline-offset-4 outline-line sm:p-12">
               <LogoMark className="mx-auto h-14 w-14" />
               <p className="eyebrow mt-3">Lafeef · لفيف</p>
               <h2 className="mt-2 text-display-sm text-ink-900">{t("cert.title")}</h2>
               <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-muted">{t("cert.selfNote")}</p>
               <div className="ledger-rule mx-auto mt-6 max-w-md pb-4">
                 <p className="text-sm text-muted">{t("cert.awardedTo")}</p>
-                <p dir="auto" className="mt-1 break-words text-2xl font-bold text-ink-900">{name}</p>
+                <p dir="auto" className="mt-1 break-words font-display text-4xl font-semibold text-ink-900">{name}</p>
                 {universityId && <p className="mt-1 text-sm text-muted">{t("cert.uniId")}: <span dir="ltr">{universityId}</span></p>}
               </div>
-              <div className="mx-auto mt-6 flex max-w-xs flex-col items-center rounded-arch border border-brass-200 bg-brass-50 px-4 py-5">
+              <div className="mx-auto mt-6 flex max-w-xs flex-col items-center border-y border-line px-4 py-5">
                 <p className="text-sm font-semibold text-muted">{t("cert.totalHours")}</p>
-                <p className="font-display text-5xl font-bold tabular-nums text-pine-800">{formatNumber(hours)}</p>
+                <p className="font-display text-6xl font-semibold leading-none tabular-nums text-ink-900">{formatNumber(hours)}</p>
               </div>
 
               <table className="mx-auto mt-6 w-full max-w-md text-sm">
                 <thead>
-                  <tr className="border-b-2 border-line text-xs uppercase tracking-wide text-muted">
+                  <tr className="border-b-2 border-line text-xs text-muted">
                     <th className="py-2 text-start font-medium">{t("ach.col.club")}</th>
                     <th className="py-2 text-end font-medium">{t("ach.col.events")}</th>
                     <th className="py-2 text-end font-medium">{t("ach.col.hours")}</th>

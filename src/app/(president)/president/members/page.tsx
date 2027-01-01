@@ -20,6 +20,7 @@ import { useI18n } from "@/lib/i18n/I18nProvider";
 import { PLURALS, pluralize } from "@/lib/i18n/plurals";
 import { decideMembership, listMemberRows, type MemberRow } from "@/services/memberships";
 import { formatDate } from "@/utils/format";
+import { CountTicks } from "@/components/features/VisualIndex";
 import { filterMembers, sortMembers, type MemberSort } from "@/utils/members";
 
 export default function MembersPage() {
@@ -61,7 +62,7 @@ function Members({ clubId }: { clubId: string }) {
   const searching = query.trim() !== "";
   return (
     <>
-      <PageHeader eyebrow={t("role.president")} title={t("nav.members")} description={pluralize(locale, members.length, PLURALS.approvedMembers)} />
+      <PageHeader title={t("nav.members")} description={pluralize(locale, members.length, PLURALS.approvedMembers)} />
       <FilterBar label={t("ui.filters")}>
         <SearchInput value={query} onChange={setQuery} label={t("mem.searchLabel")} placeholder={t("mem.searchPh")} />
         <Select value={sort} onChange={(e) => setSort(e.target.value as MemberSort)} aria-label={t("mem.sortLabel")}>
@@ -77,7 +78,7 @@ function Members({ clubId }: { clubId: string }) {
           caption={t("nav.members")}
           emptyVariant={searching ? "no-results" : "no-data"}
           columns={[
-            { header: t("mem.col.name"), cell: (m) => <span className="flex items-center gap-3"><Avatar name={m.name} size="sm" /><span dir="auto" className="break-words font-medium">{m.name}</span></span> },
+            { header: t("mem.col.name"), cell: (m) => <span className="flex items-center gap-3"><Avatar name={m.name} /><span className="min-w-0"><span dir="auto" className="block break-words font-medium">{m.name}</span><CountTicks value={1} label={m.name} className="mt-1" /></span></span> },
             { header: t("prof.uniId"), cell: (m) => <span dir="ltr" className="tabular-nums">{m.universityId ?? "—"}</span> },
             { header: t("mem.col.joined"), cell: (m) => (m.approvedAt ? formatDate(m.approvedAt) : "—") },
             { header: t("it.col.actions"), cell: (m) => <Button size="sm" variant="ghost" onClick={() => setTarget(m)} aria-label={t("mem.removeAria", { name: m.name })}>{t("mem.remove")}</Button> },

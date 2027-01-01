@@ -4,11 +4,11 @@ type Variant = "primary" | "secondary" | "danger" | "ghost" | "ink";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-pine-700 text-white shadow-soft hover:bg-pine-800",
-  ink: "bg-pine-900 text-canvas shadow-soft hover:bg-pine-800",
-  secondary: "bg-surface text-ink-900 ring-1 ring-line hover:bg-faint hover:ring-brass-400",
-  danger: "bg-clay-600 text-white shadow-soft hover:bg-clay-700",
-  ghost: "text-pine-700 underline-offset-4 hover:bg-pine-50 hover:underline",
+  primary: "bg-pine-800 text-white hover:bg-pine-900",
+  ink: "bg-ink-900 text-canvas hover:bg-pine-900",
+  secondary: "bg-transparent text-ink-900 ring-1 ring-inset ring-line hover:bg-faint",
+  danger: "bg-clay-700 text-white hover:bg-clay-800",
+  ghost: "text-pine-800 underline-offset-4 hover:bg-faint hover:underline",
 };
 // Minimum 44px touch height at md/lg; sm is for dense rows only.
 const sizes: Record<Size, string> = {

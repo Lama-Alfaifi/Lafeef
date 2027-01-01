@@ -15,7 +15,7 @@ export function FullPageSpinner({ label }: { label?: string }) {
   const { t } = useI18n();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-muted" role="status" aria-live="polite">
-      <span className="h-10 w-8 animate-pulse rounded-t-full rounded-b-control border-2 border-brass-500 bg-brass-100" aria-hidden="true" />
+      <span className="h-10 w-8 animate-pulse rounded-control border-2 border-brass-500 bg-brass-100" aria-hidden="true" />
       {label ?? t("common.loading")}
     </div>
   );
@@ -54,7 +54,7 @@ export function RoleGuard({ allow, children }: { allow: Role[]; children: React.
         icon={<LockIcon />}
         title={t("guard.noAccessTitle")}
         description={t("guard.noAccessBody")}
-        actions={<Link href={ROLE_HOME[profile.role]} className="inline-flex min-h-11 items-center rounded-control bg-pine-700 px-5 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-pine-800">{t("guard.goHome")}</Link>}
+        actions={<Link href={ROLE_HOME[profile.role]} className="inline-flex min-h-11 items-center rounded-control bg-pine-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-pine-800">{t("guard.goHome")}</Link>}
       />
     );
   }

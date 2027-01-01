@@ -6,6 +6,7 @@ import { PLURALS, pluralize } from "@/lib/i18n/plurals";
 import type { MetricCardData } from "@/utils/metricView";
 import { RATING_MAX } from "@/utils/constants";
 import { cn } from "@/utils/format";
+import { ScoreScale } from "@/components/features/VisualIndex";
 
 const TONE = { improving: "text-mint-700", declining: "text-clay-700", stable: "text-muted" } as const;
 const ARROW = { improving: "↑", declining: "↓", stable: "→" } as const;
@@ -16,15 +17,13 @@ export function MetricCard({ card }: { card: MetricCardData }) {
   const { t, locale } = useI18n();
   const d = card.direction;
   return (
-    <article className="flex flex-col rounded-card border border-line bg-surface p-4 shadow-card">
+    <article className="flex flex-col border-t-2 border-ink-900 pt-4">
       <div className="flex items-start justify-between gap-2">
         <h3 dir="auto" className="line-clamp-2 text-sm font-semibold text-muted" title={card.label}>{card.label}</h3>
         {d && <StatusBadge status={d} />}
       </div>
-      <p dir="ltr" className="mt-2 text-start font-display text-3xl font-bold tabular-nums text-ink-900">{card.current.toFixed(1)}<span className="text-base font-normal text-muted"> / {RATING_MAX}</span></p>
-      <div className="mt-2 h-1.5 rounded-full bg-faint" aria-hidden="true">
-        <div className="h-1.5 rounded-full bg-pine-600" style={{ width: `${(card.current / RATING_MAX) * 100}%` }} />
-      </div>
+      <p dir="ltr" className="mt-2 text-start font-display text-4xl font-semibold leading-none tabular-nums text-ink-900">{card.current.toFixed(1)}<span className="text-base font-normal text-muted"> / {RATING_MAX}</span></p>
+      <ScoreScale value={card.current} label={`${card.label} ${card.current.toFixed(1)} / ${RATING_MAX}`} className="mt-3" />
       <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
         <div>
           <dt className="text-muted">{t("metric.prev")}{card.previousWeekId ? ` · ${card.previousWeekId}` : ""}</dt>

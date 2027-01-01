@@ -1,6 +1,7 @@
 import { StatusBadge } from "@/components/ui/Badge";
 import type { WeeklyAnalytics } from "@/types";
 import { formatScore } from "@/utils/format";
+import { ScoreScale } from "@/components/features/VisualIndex";
 
 /** Latest metrics with the deterministic trend label and a simple bar (width = average / 5). */
 export function MetricList({ analytics }: { analytics: WeeklyAnalytics }) {
@@ -18,9 +19,7 @@ export function MetricList({ analytics }: { analytics: WeeklyAnalytics }) {
                 {t && <StatusBadge status={t.direction} />}
               </span>
             </div>
-            <div className="mt-2 h-1.5 rounded-full bg-faint" aria-hidden>
-              <div className="h-1.5 rounded-full bg-pine-600" style={{ width: `${(m.average / 5) * 100}%` }} />
-            </div>
+            <ScoreScale value={m.average} label={`${m.label} ${formatScore(m.average)}`} className="mt-2.5" />
           </li>
         );
       })}

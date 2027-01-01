@@ -44,7 +44,7 @@ export default function AssessmentDetailPage() {
                 title={`${clubName} · ${data.assessment.weekId}`}
                 description={t("asm.detail.desc", { q: pluralize(locale, data.assessment.questions.length, PLURALS.questions), min: estimateMinutes(data.assessment.questions) })}
               />
-              <Card className="mx-auto max-w-2xl rounded-arch p-6 sm:p-8">
+              <Card className="mx-auto max-w-2xl rounded-card p-6 sm:p-8">
                 {data.submitted ? (
                   <Alert tone="success" title={t("asm.already.title")} action={back}>{t("asm.already.body")}</Alert>
                 ) : data.assessment.status !== "open" ? (

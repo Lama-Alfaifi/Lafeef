@@ -20,8 +20,8 @@ export default function Page() {
     <ClubGate>
       {(club, reloadClub) => (
         <>
-          <PageHeader eyebrow={t("role.president")} title={t("nav.clubSettings")} description={t("cs.desc")} />
-          <div className="max-w-2xl space-y-6">
+          <PageHeader title={t("nav.clubSettings")} description={t("cs.desc")} />
+          <div className="max-w-2xl space-y-10">
             <ClubLanguageCard club={club} onSaved={reloadClub} />
           <AsyncView loading={cats.loading} error={cats.error} onRetry={cats.reload}>
             <SectionCard title={t("nav.clubSettings")} description={t("cs.desc")}>

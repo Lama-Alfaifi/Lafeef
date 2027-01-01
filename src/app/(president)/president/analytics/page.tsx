@@ -36,6 +36,7 @@ import {
 import { ExportReportButton } from "@/components/features/ExportReportButton";
 import type { Club } from "@/types";
 import { CHART_COLORS } from "@/utils/accent";
+import { EvidenceTicks, ScoreScale } from "@/components/features/VisualIndex";
 
 function Analytics({ club }: { club: Club }) {
   const clubId = club.id;
@@ -116,7 +117,7 @@ function Analytics({ club }: { club: Club }) {
           const choiceResults = latest ? sanitizeAnalytics(latest).choiceResults ?? [] : [];
 
           return (
-            <div className="space-y-6">
+            <div className="space-y-10">
               {stale && (
                 <Alert tone="warning" title={t("an.stale", { week: latestAny.weekId })} />
               )}
@@ -156,6 +157,7 @@ function Analytics({ club }: { club: Club }) {
                     a: latestAny.responseCount,
                     b: latestAny.eligibleMembers,
                   })} · ${latestAny.weekId}`}
+                  visual={<EvidenceTicks ratio={latestAny.responseRate} label={`${t("an.stat.participation")} ${formatPercent(latestAny.responseRate)}`} />}
                 />
 
                 <StatCard
@@ -170,6 +172,7 @@ function Analytics({ club }: { club: Club }) {
                           }${satisfactionDelta.toFixed(1)}`,
                         })}${satisfactionTrend ? ` · ${t("ins.vsWeek", { week: satisfactionTrend.previousWeekId })}` : ""} · ${latest?.weekId}`
                   }
+                  visual={<ScoreScale value={latest?.overallSatisfaction} label={`${t("an.stat.overall")} ${formatScore(latest?.overallSatisfaction)}`} />}
                 />
 
                 <StatCard
@@ -210,7 +213,7 @@ function Analytics({ club }: { club: Club }) {
                 <section>
                   <SectionHeading title={t("an.metrics", { week: latest!.weekId })} />
 
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                     {cards.map((c) => (
                       <MetricCard key={c.metricKey} card={c} />
                     ))}
@@ -221,7 +224,7 @@ function Analytics({ club }: { club: Club }) {
               {choiceResults.length > 0 && latest && (
                 <section>
                   <SectionHeading title={t("an.choices", { week: latest.weekId })} />
-                  <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="grid gap-x-10 gap-y-10 lg:grid-cols-2">
                     {choiceResults.map((c) => (
                       <ChartCard key={c.questionId} title={c.label}>
                         <SimpleBarChart
@@ -238,7 +241,7 @@ function Analytics({ club }: { club: Club }) {
                 </section>
               )}
 
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-x-10 gap-y-10 lg:grid-cols-2">
                 <ChartCard
                   title={t("dash.chart.participation")}
                   description={t("dash.chart.participationDesc")}
@@ -371,7 +374,7 @@ function Analytics({ club }: { club: Club }) {
                     },
                     {
                       header: t("an.col.participation"),
-                      cell: (a) => formatPercent(a.responseRate),
+                      cell: (a) => <span className="flex flex-wrap items-center gap-3"><span className="tabular-nums">{formatPercent(a.responseRate)}</span><EvidenceTicks ratio={a.responseRate} label={`${a.weekId} ${formatPercent(a.responseRate)}`} /></span>,
                     },
                     {
                       header: t("an.col.satisfaction"),
@@ -379,7 +382,7 @@ function Analytics({ club }: { club: Club }) {
                         a.belowThreshold ? (
                           <Badge tone="yellow">{t("an.below")}</Badge>
                         ) : (
-                          formatScore(a.overallSatisfaction)
+                          <span className="flex flex-wrap items-center gap-3"><span className="tabular-nums">{formatScore(a.overallSatisfaction)}</span><ScoreScale value={a.overallSatisfaction} label={`${a.weekId} ${formatScore(a.overallSatisfaction)}`} className="w-28" /></span>
                         ),
                     },
                   ]}
@@ -408,7 +411,6 @@ export default function Page() {
   return (
     <>
       <PageHeader
-        eyebrow={t("role.president")}
         title={t("nav.analytics")}
         description={t("an.desc")}
       />

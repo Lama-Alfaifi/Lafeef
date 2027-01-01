@@ -39,7 +39,7 @@ export function SupportButton({ className, compact }: { className?: string; comp
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-sm font-semibold text-pine-700 shadow-card transition duration-fast hover:border-brass-400 hover:bg-faint"
+        className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-sm font-semibold text-pine-700 transition duration-fast hover:border-muted hover:bg-faint"
       >
         <HeadsetIcon className="h-4 w-4" />
         <span className={compact ? "sr-only sm:not-sr-only" : undefined}>{t("common.support")}</span>

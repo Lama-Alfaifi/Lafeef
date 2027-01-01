@@ -26,7 +26,7 @@ const base: Record<keyof typeof baseEn, string> = {
   "common.language": "اللغة",
   "common.account": "الحساب",
   "common.notifications": "الإشعارات",
-  "common.noNotifications": "ما عندك إشعارات جديدة.",
+  "common.noNotifications": "ليس لديك إشعارات جديدة.",
   "common.markAllRead": "تحديد الكل كمقروء",
   "common.loadMore": "تحميل المزيد",
   "common.tryAgain": "حاول مرة أخرى",
@@ -82,9 +82,11 @@ const base: Record<keyof typeof baseEn, string> = {
   "landing.nav.numbers": "الأرقام",
   "landing.hero.title": "اعثر على من يشاركك اهتمامك. انضم إلى نادٍ. وطوّره كل أسبوع.",
   "landing.hero.body":
-    "تجمع لفيف كل أندية الجامعة في مكان واحد: اكتشف الأندية، وشارك في الفعاليات، وقدّم تقييماً أسبوعياً سرياً يظهر مجمعاً فقط، وراقب ناديك وهو يتحسّن أسبوعاً بعد أسبوع.",
+    "كل أندية الجامعة على طاولة واحدة: اكتشف، شارك، وقيّم أسبوعياً بسرية تظهر مجمعة فقط.",
   "landing.hero.cta": "أنشئ حسابك",
-  "landing.hero.have": "عندي حساب",
+  "landing.hero.have": "لدي حساب",
+  "landing.scene.aria": "أعضاء نادٍ حول طاولة واحدة تحت جدول الأسبوع",
+  "landing.scene.caption": "أسبوع النادي على طاولة واحدة",
   "landing.sticker.students": "طلاب على لفيف",
   "landing.numbers.title": "المجتمع الآن",
   "landing.numbers.failed": "الأرقام المباشرة غير متاحة حالياً. حاول بعد دقائق.",
@@ -99,10 +101,10 @@ const base: Record<keyof typeof baseEn, string> = {
   "landing.roles.title": "مصمَّمة للجميع في الحرم الجامعي",
   "landing.roles.student.title": "الطلاب",
   "landing.roles.student.body":
-    "تصفّح الأندية، وانضم بنقرة واحدة، وتابع الفعاليات القادمة، وأجب عن تقييم أسبوعي قصير. إجاباتك سرية وتظهر مجمعة فقط.",
+    "اكتشف الأندية، تابع الفعاليات، وقيّم أسبوعياً. إجاباتك سرية وتظهر مجمعة فقط.",
   "landing.roles.president.title": "رؤساء الأندية",
   "landing.roles.president.body":
-    "تابع المشاركة والرضا أسبوعاً بأسبوع، واقرأ رؤى الذكاء الاصطناعي المبنية على إجابات حقيقية، وتتبّع كل تحسين تجرّبه.",
+    "المشاركة والرضا أسبوعاً بأسبوع، ورؤى مبنية على إجابات حقيقية، وتتبّع لكل تحسين.",
   "landing.roles.admin.title": "المسؤولون",
   "landing.roles.admin.body":
     "أنشئ الأندية والتصنيفات، وعيّن الرؤساء، وقارن أداء كل نادٍ في الجامعة.",
@@ -125,8 +127,8 @@ const base: Record<keyof typeof baseEn, string> = {
   "auth.confirmPassword": "تأكيد كلمة المرور",
   "auth.fullName": "الاسم الكامل",
   "auth.forgot": "نسيت كلمة المرور؟",
-  "auth.noAccount": "ما عندك حساب؟",
-  "auth.haveAccount": "عندك حساب؟",
+  "auth.noAccount": "ليس لديك حساب؟",
+  "auth.haveAccount": "لديك حساب؟",
   "auth.sendReset": "إرسال رابط الاستعادة",
   "auth.resetSent": "إذا كان هناك حساب لـ {email}، فرابط الاستعادة في الطريق.",
 

@@ -132,7 +132,7 @@ const en = {
 } as const;
 
 const ar: Record<keyof typeof en, string> = {
-  "gate.noClub.title": "ما عندك نادٍ مُسنَد",
+  "gate.noClub.title": "ليس لديك نادٍ مُسنَد",
   "gate.noClub.desc": "إنت مو رئيس لأي نادٍ حالياً.",
 
   "it.descEvents": "خطّط للفعاليات القادمة لأعضائك.",

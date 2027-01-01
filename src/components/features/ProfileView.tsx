@@ -53,7 +53,7 @@ export function ProfileView() {
     <>
       <PageHeader title={t("prof.title")} />
       <div className="grid items-start gap-4 lg:grid-cols-[320px_1fr]">
-      <Card className="rounded-arch text-center">
+      <Card className="rounded-card text-center">
         <div className="flex flex-col items-center gap-3">
           <Avatar name={profile.name} src={profile.photoURL} size="lg" />
           <div className="min-w-0">

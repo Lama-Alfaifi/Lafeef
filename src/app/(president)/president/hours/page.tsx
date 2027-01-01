@@ -97,7 +97,7 @@ export default function Page() {
   const { t } = useI18n();
   return (
     <>
-      <PageHeader eyebrow={t("role.president")} title={t("hrs.title")} description={t("hrs.desc")} />
+      <PageHeader title={t("hrs.title")} description={t("hrs.desc")} />
       <ClubGate>{(club) => <Hours clubId={club.id} />}</ClubGate>
     </>
   );

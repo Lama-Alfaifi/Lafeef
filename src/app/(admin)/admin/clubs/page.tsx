@@ -26,6 +26,7 @@ import { listCategories } from "@/services/categories";
 import { createClub, listClubs, setClubStatus, updateClub } from "@/services/clubs";
 import { listUsers } from "@/services/users";
 import type { Club } from "@/types";
+import { CategoryMotif, ClubIdentityMark } from "@/components/features/VisualIndex";
 
 export default function AdminClubsPage() {
   const { t, locale } = useI18n();
@@ -101,7 +102,7 @@ export default function AdminClubsPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t("role.admin")} title={t("acl.title")} description={t("acl.desc")} actions={<Button onClick={() => setModal("create")}>{t("acl.create")}</Button>} />
+      <PageHeader title={t("acl.title")} description={t("acl.desc")} actions={<Button onClick={() => setModal("create")}>{t("acl.create")}</Button>} />
       <AsyncView loading={loading} error={error} onRetry={reload}>
         <FilterBar label={t("ui.filters")}>
           <SearchInput value={query} onChange={setQuery} label={t("acl.search")} placeholder={t("acl.searchPh")} />
@@ -126,7 +127,7 @@ export default function AdminClubsPage() {
           caption={t("acl.title")}
           emptyVariant={filtering ? "no-results" : "no-data"}
           columns={[
-            { header: t("acl.col.club"), cell: (c) => <div><p dir="auto" className="break-words font-medium">{c.name}</p><p dir="auto" className="text-xs text-muted">{catName.get(c.categoryId) ?? "—"}</p></div> },
+            { header: t("acl.col.club"), cell: (c) => <div className="flex items-center gap-3"><ClubIdentityMark name={c.name} logoUrl={c.logoUrl} size="sm" /><div className="min-w-0"><p dir="auto" className="break-words font-medium">{c.name}</p><p className="mt-1 flex items-center gap-2 text-xs text-muted"><CategoryMotif seed={catName.get(c.categoryId) ?? c.name} className="h-4 w-8" /><span dir="auto">{catName.get(c.categoryId) ?? "—"}</span></p></div></div> },
             { header: t("col.status"), cell: (c) => <StatusBadge status={c.status} /> },
             { header: t("acl.col.president"), cell: (c) => {
               const pending = data!.assignments.find((a) => a.clubId === c.id && a.status === "pending");

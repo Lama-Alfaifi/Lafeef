@@ -16,12 +16,12 @@ export function LanguageToggle({ className }: { className?: string }) {
       aria-label={t("common.language")}
       lang={next}
       className={cn(
-        "inline-flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-sm font-bold text-ink-900 shadow-card transition duration-fast hover:border-brass-400 hover:bg-faint",
+        "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-2.5 text-sm font-bold text-ink-900 transition duration-fast hover:border-muted hover:bg-faint sm:px-3.5",
         className,
       )}
     >
       <GlobeIcon className="h-4 w-4 text-pine-700" />
-      {next === "ar" ? "العربية" : "English"}
+      <span className="hidden sm:inline">{next === "ar" ? "العربية" : "English"}</span>
     </button>
   );
 }

@@ -94,7 +94,7 @@ export function NotificationsView() {
               <div className="space-y-6">
                 {groups.map((g) => (
                   <section key={g.label} aria-label={t(GROUP_KEY[g.label])}>
-                    <h2 className="ledger-rule mb-3 pb-1.5 text-eyebrow uppercase text-muted">{t(GROUP_KEY[g.label])}</h2>
+                    <h2 className="ledger-rule mb-3 pb-1.5 eyebrow text-muted">{t(GROUP_KEY[g.label])}</h2>
                     <ul className="space-y-2">
                       {g.items.map((n) => (
                         <li key={n.id}>

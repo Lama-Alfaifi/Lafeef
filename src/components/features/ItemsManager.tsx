@@ -152,7 +152,6 @@ export function ItemsManager({ kind, clubId, uid }: { kind: "event" | "activity"
   return (
     <>
       <PageHeader
-        eyebrow={t("role.president")}
         title={title}
         description={isEvent ? t("it.descEvents") : t("it.descActivities")}
         actions={<Button onClick={() => open("new")}>{isEvent ? t("it.addEvent") : t("it.addActivity")}</Button>}

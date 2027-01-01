@@ -73,7 +73,7 @@ export default function ClubProfilePage() {
           <>
             {club.coverUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img loading="lazy" decoding="async" src={club.coverUrl} alt="" className="mb-6 h-44 w-full rounded-arch border border-line object-cover shadow-card sm:h-60" />
+              <img loading="lazy" decoding="async" src={club.coverUrl} alt="" className="mb-6 h-44 w-full rounded-card border border-line object-cover sm:h-60" />
             )}
             <PageHeader
               title={club.name}
@@ -116,7 +116,7 @@ export default function ClubProfilePage() {
             <TabPanel id="club" value="events" active={tab}>
               <SectionHeading title={t("cp.upcoming")} />
               {upcoming.length === 0 ? <EmptyState title={t("cp.noUpcoming.title")} description={t("cp.noUpcoming.desc")} /> : (
-                <ul className="divide-y divide-line rounded-card border border-line bg-surface px-5 shadow-card">{upcoming.map((e) => <li key={e.id} className="py-4"><p dir="auto" className="break-words font-bold text-ink-900">{e.title}</p><p dir="auto" className="mt-0.5 text-sm text-muted">{formatDate(e.startsAt)}{e.location ? ` · ${e.location}` : ""}</p>{e.description && <p dir="auto" className="mt-1 break-words text-sm leading-relaxed text-muted">{e.description}</p>}</li>)}</ul>
+                <ul className="divide-y divide-line rounded-card border border-line bg-surface px-5">{upcoming.map((e) => <li key={e.id} className="py-4"><p dir="auto" className="break-words font-bold text-ink-900">{e.title}</p><p dir="auto" className="mt-0.5 text-sm text-muted">{formatDate(e.startsAt)}{e.location ? ` · ${e.location}` : ""}</p>{e.description && <p dir="auto" className="mt-1 break-words text-sm leading-relaxed text-muted">{e.description}</p>}</li>)}</ul>
               )}
               {past.length > 0 && (
                 <>
@@ -127,7 +127,7 @@ export default function ClubProfilePage() {
             </TabPanel>
             <TabPanel id="club" value="activities" active={tab}>
               {activities.length === 0 ? <EmptyState title={t("cp.noAct.title")} description={t("cp.noAct.desc")} /> : (
-                <ul className="divide-y divide-line rounded-card border border-line bg-surface px-5 shadow-card">{activities.slice(0, 10).map((a) => <li key={a.id} className="py-4"><p dir="auto" className="break-words font-bold text-ink-900">{a.title}</p><p className="mt-0.5 text-sm text-muted">{formatDate(a.occurredAt)}</p>{a.description && <p dir="auto" className="mt-1 break-words text-sm leading-relaxed text-muted">{a.description}</p>}</li>)}</ul>
+                <ul className="divide-y divide-line rounded-card border border-line bg-surface px-5">{activities.slice(0, 10).map((a) => <li key={a.id} className="py-4"><p dir="auto" className="break-words font-bold text-ink-900">{a.title}</p><p className="mt-0.5 text-sm text-muted">{formatDate(a.occurredAt)}</p>{a.description && <p dir="auto" className="mt-1 break-words text-sm leading-relaxed text-muted">{a.description}</p>}</li>)}</ul>
               )}
             </TabPanel>
             <ConfirmDialog

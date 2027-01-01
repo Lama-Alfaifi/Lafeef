@@ -55,7 +55,7 @@ export function Dropdown({ label, trigger, items, align = "end" }: { label: stri
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); } }}
-        className="flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface p-1 pe-3 shadow-card transition duration-fast hover:border-brass-400 hover:bg-faint"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control border border-line bg-surface p-1 transition duration-fast hover:border-muted hover:bg-faint sm:pe-3"
       >
         {trigger}
       </button>

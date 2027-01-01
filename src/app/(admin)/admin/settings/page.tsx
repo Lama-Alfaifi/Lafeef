@@ -25,7 +25,7 @@ export default function AdminSettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t("role.admin")} title={t("as.title")} description={t("as.desc")} />
+      <PageHeader title={t("as.title")} description={t("as.desc")} />
       <AsyncView loading={loading} error={error} onRetry={reload}>
         <SectionHeading title={t("as.assignments")} />
         <DataTable

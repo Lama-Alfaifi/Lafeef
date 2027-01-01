@@ -60,7 +60,7 @@ export default function AdminEventsPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t("role.admin")} title={t("ae.title")} description={t("ae.desc")} />
+      <PageHeader title={t("ae.title")} description={t("ae.desc")} />
       <AsyncView loading={loading} error={error} onRetry={reload}>
         <FilterBar label={t("ui.filters")}>
           <SearchInput value={query} onChange={setQuery} label={t("ae.search")} placeholder={t("ae.searchPh")} />
