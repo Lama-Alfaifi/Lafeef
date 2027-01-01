@@ -65,7 +65,7 @@ failure never fails or duplicates the operation that produced it.
 ## Privacy model
 
 Assessment responses are **confidential and shown only in aggregate**. They
-are not described as fully anonymous, because the system retains the
+are not described as technically anonymous, because the system retains the
 student's account identifier with each response to prevent duplicates and
 verify eligibility. The exact model:
 
